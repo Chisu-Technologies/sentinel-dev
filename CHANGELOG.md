@@ -18,6 +18,20 @@ Notable changes are listed here, following
 - A task that stopped after its QA approved the change continues after that QA when
   it is resumed, instead of running the QA again. It does so only for the change QA
   approved, on the commit it started from.
+- On a small screen the bar at the bottom has a tab for the runs.
+
+### Fixed
+
+- `sentinel login --chatgpt` signs in and the server keeps the sign-in. It answered
+  401 to the command, so the panel went on offering "Continue with ChatGPT".
+- A ChatGPT plan lists its models and a task can use them. The server read the plan's
+  list in another shape and left the plan with no model to choose, and it did not
+  record that those models call tools, so every request of a task was refused.
+- A request the plan refuses because it is overloaded is asked again. The task stopped
+  on an unknown inference cost, with a provider that charges nothing.
+- A task that stops because no model of the provider in use can take a request says
+  so, and says to refresh the provider's models or choose another. It stopped on an
+  unknown inference cost.
 
 ## [0.13.0] - 2026-11-26
 
