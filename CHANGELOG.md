@@ -15,6 +15,9 @@ Notable changes are listed here, following
   its subagents in the background and keeps checking the run, because a session can
   consult the supervisor while it is being answered. It needs a Sentinel that hands
   the supervisor's sessions to the agent; an older one calls its own model for them.
+- A task that stopped after its QA approved the change continues after that QA when
+  it is resumed, instead of running the QA again. It does so only for the change QA
+  approved, on the commit it started from.
 
 ## [0.13.0] - 2026-11-26
 
