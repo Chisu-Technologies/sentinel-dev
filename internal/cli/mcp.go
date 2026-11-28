@@ -264,6 +264,8 @@ func mcpTools(env Env) []mcp.Tool {
 				return mcpSessionCall(ctx, env, a.SessionID, a.Token, a.Tool, a.Input, a.Call)
 			},
 		},
+		mcpPlanStatusTool(env, object, str),
+		mcpPlanRunTool(env, object, str),
 	}
 }
 

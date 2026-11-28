@@ -7,6 +7,14 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+### Added
+
+- The tasks of a plan of the Architect can be run with your agent's own subagents:
+  the MCP tools `sentinel_plan_status` and `sentinel_plan_run` (with `qa_by_you` and
+  `supervisor_by_you`) and the plugin skill `plan`. A task assigned to a person stays
+  for the person to approve in the panel. A Sentinel older than this refuses the
+  request.
+
 ### Changed
 
 - A run your agent answers (`qa_by_you`, `--qa-by-agent`) can have its task's

@@ -236,7 +236,8 @@ claude mcp add --transport stdio sentinel -- sentinel mcp
 
 Or install the Sentinel plugin, which brings the same server and teaches Claude Code
 when to use it: `/sentinel:verify` sends the change you made, `/sentinel:verify-pr`
-checks a pull request, and `/sentinel:runs` shows the latest runs. Claude Code also
+checks a pull request, `/sentinel:plan` runs the tasks of a plan of the Architect and
+`/sentinel:runs` shows the latest runs. Claude Code also
 uses them on its own when a change is ready.
 
 ```bash
@@ -270,6 +271,8 @@ argument `mcp`. The server it reaches is the one of `sentinel login`, or
 | `sentinel_verify_pull_request` | Verify a pull request of the repository in the agent's folder. Returns the run id at once. |
 | `sentinel_run_task` | Send a task with the work in the agent's folder that is not on GitHub yet. Returns the run id at once. |
 | `sentinel_run_status` | Where a run is and, once it ends, its pull request, verdict, tests and cost. Read-only. |
+| `sentinel_plan_status` | Where a plan of the Architect is: its tasks with their state, which are ready to run, their runs and pull requests, and the sessions that wait for the agent. Read-only. |
+| `sentinel_plan_run` | Start the tasks of an approved plan that you name, or the first ready one. A task assigned to a person is approved by the person in the panel; this tool never approves it. |
 | `sentinel_list_runs` | The latest runs. Read-only. |
 | `sentinel_list_repos` | The repositories connected to Sentinel, and how far its Brain has read each one. Read-only. |
 | `sentinel_brain` | What the Brain knows of one repository: the commit it read, its files with their headings, and the digest of each part. Read-only. |
@@ -299,6 +302,13 @@ takes within 30 minutes ends without an answer, and the task goes on without it.
 Claude Code plugin asks for it. An agent that does not ask, such as a plugin older
 than this, keeps Sentinel's own model for the supervisor, and so does a Sentinel older
 than this.
+
+The tasks of a plan of the Architect can be answered the same way with
+`sentinel_plan_status` and `sentinel_plan_run`, which take `qa_by_you` and
+`supervisor_by_you` as `sentinel_run_task` does and start one task at a time. A task
+assigned to a person is approved by the person in the panel, never by the agent. A
+Sentinel older than this refuses the request instead of running the task with its own
+models.
 
 Each tool runs the command you would type, with `--json`, so the agent gets what a
 script gets. Nothing but protocol messages is written to stdout.
