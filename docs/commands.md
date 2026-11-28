@@ -274,7 +274,7 @@ argument `mcp`. The server it reaches is the one of `sentinel login`, or
 | `sentinel_list_repos` | The repositories connected to Sentinel, and how far its Brain has read each one. Read-only. |
 | `sentinel_brain` | What the Brain knows of one repository: the commit it read, its files with their headings, and the digest of each part. Read-only. |
 | `sentinel_stop_run` | Stop one run that has not ended. |
-| `sentinel_session_open` | Take one implementer, QA or adversarial QA session a run waits for your agent to answer: the token, the instructions and the only tools the subagent may call. |
+| `sentinel_session_open` | Take one supervisor, implementer, QA or adversarial QA session a run waits for your agent to answer: the token, the instructions and the only tools the subagent may call. |
 | `sentinel_session_call` | Call one tool of that session; Sentinel runs it in its sandbox. |
 
 With `qa_by_you: true` (`--qa-by-agent` on `sentinel verify` and `sentinel run`), the
@@ -288,6 +288,14 @@ subagents `sentinel-qa`, `sentinel-reviewer-a` (Opus; the adversarial QA, whose 
 has the role `reviewer-a`) and `sentinel-implementer` (the agent's own model);
 `sentinel-reviewer-b` (Sonnet) answers a second reviewer where a Sentinel asks for one.
 It needs a Sentinel with this feature; an older one uses its own model.
+
+The agent answers the supervisor of a task as well, with the subagent
+`sentinel-supervisor` (the agent's own model). The implementer and the QA consult the
+supervisor while they work, so a `supervisor` session can appear while another session
+is being answered and waits for its answer: the agent keeps asking
+`sentinel_run_status` while its subagents work. A `supervisor` session that no subagent
+takes within 30 minutes ends without an answer, and the task goes on without it. A
+Sentinel older than this calls its own model for the supervisor.
 
 Each tool runs the command you would type, with `--json`, so the agent gets what a
 script gets. Nothing but protocol messages is written to stdout.

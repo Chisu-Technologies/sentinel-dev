@@ -7,6 +7,15 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+### Changed
+
+- A run your agent answers (`qa_by_you`, `--qa-by-agent`) has its task's supervisor
+  answered by your agent too, with the new subagent `sentinel-supervisor`. Until now
+  Sentinel called its own model for the supervisor in those runs. The plugin starts
+  its subagents in the background and keeps checking the run, because a session can
+  consult the supervisor while it is being answered. It needs a Sentinel that hands
+  the supervisor's sessions to the agent; an older one calls its own model for them.
+
 ## [0.13.0] - 2026-11-26
 
 ### Added
