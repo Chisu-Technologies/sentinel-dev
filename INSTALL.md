@@ -4,8 +4,8 @@ You are an AI agent, such as Claude Code, Codex, the Claude or ChatGPT desktop a
 Cursor, and the person you work for gave you this repository and asked you to install
 Sentinel. Follow these steps in order on their computer. When it is done, Sentinel runs
 there, and you can send it the changes you write: it runs the tests in its sandbox,
-has a QA and reviewers check them, signs the result and opens a pull request that the
-person merges.
+has a QA and an adversarial QA check them, signs the result and opens a pull request
+that the person merges.
 
 ## Rules while you install
 
@@ -73,9 +73,9 @@ sentinel login --url http://localhost:8080
 It prints a code and a page. Ask the person to open the page, check that it shows the
 same code and approve it. The command finishes by itself.
 
-## 5. Give Sentinel a model for its QA and reviewers
+## 5. Give Sentinel a model for its QA and adversarial QA
 
-Sentinel's QA and reviewers need a model of their own. Ask the person which one:
+Sentinel's QA and adversarial QA need a model of their own. Ask the person which one:
 
 - **Their ChatGPT plan, with no API key:** they run `sentinel login --chatgpt` and sign
   in to ChatGPT in their browser.
