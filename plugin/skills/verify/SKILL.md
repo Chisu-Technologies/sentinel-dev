@@ -13,11 +13,13 @@ never merges.
    can run them. Do not commit or push: Sentinel takes the work as it is in the
    folder, including what is not on GitHub yet.
 2. Call the `sentinel_run_task` tool with a one or two sentence `task` that says what
-   the change does, the way a person would describe it in a pull request, and
-   `qa_by_you: true`, so your subagents answer its supervisor, its QA and its
-   adversarial QA, and make the fixes they ask for, on the user's plan instead of a
-   key. Pass `base` only when the pull request should target a branch other than the
-   repository's default.
+   the change does, the way a person would describe it in a pull request, with
+   `qa_by_you: true` and `supervisor_by_you: true`, so your subagents answer its
+   supervisor, its QA and its adversarial QA, and make the fixes they ask for, on the
+   user's plan instead of a key. If the tool refuses `supervisor_by_you`, the
+   `sentinel` on this machine is older than this plugin: send the run without it, and
+   that Sentinel calls its own model for the supervisor. Pass `base` only when the
+   pull request should target a branch other than the repository's default.
 3. It returns a run id at once. Call `sentinel_run_status` with that id about once a
    minute until the run ends (`completed`, `blocked`, `failed`, `stopped` or
    `cancelled`). Do not start a second run for the same change while one is going.

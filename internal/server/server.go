@@ -298,6 +298,10 @@ type TaskRequest struct {
 	Patch []byte
 	// QAByAgent: see StartRequest.
 	QAByAgent bool
+	// SupervisorByAgent asks that the same agent answer the task's supervisor
+	// too. It is sent only with QAByAgent. A server from before the
+	// supervisor was handed over ignores it and calls its own model.
+	SupervisorByAgent bool
 }
 
 // MaxTaskTitle bounds the title of the task, its first line, which becomes the
@@ -329,6 +333,9 @@ func (c *Client) StartTask(ctx context.Context, req TaskRequest) (Run, error) {
 		body["patch"] = string(req.Patch)
 	}
 	qaRunner(body, req.QAByAgent)
+	if req.QAByAgent && req.SupervisorByAgent {
+		body["supervisor_runner"] = "agent"
+	}
 	run, err := c.start(ctx, body)
 	if err != nil || len(req.Patch) == 0 {
 		return run, err

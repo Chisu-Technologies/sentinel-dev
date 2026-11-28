@@ -57,9 +57,12 @@ func mcpTools(env Env) []mcp.Tool {
 	}
 	base := str("The branch the pull request targets, when it is not the repository's default branch.")
 	runID := str("The run id, as sentinel_run_task, sentinel_verify_pull_request or sentinel_list_runs gave it.")
-	qaByYou := map[string]any{"type": "boolean", "description": "True only when you will answer the supervisor, the implementer, the QA and the reviewers yourself, " +
+	qaByYou := map[string]any{"type": "boolean", "description": "True only when you will answer the implementer, the QA and the reviewers yourself, " +
 		"one subagent per session, with sentinel_session_open and sentinel_session_call: your plan pays for them instead of a key. " +
 		"Sentinel waits up to 30 minutes for you, then stops the run."}
+	supervisorByYou := map[string]any{"type": "boolean", "description": "With qa_by_you. True only when you will also answer the task's supervisor: " +
+		"its sessions come under waiting_for_your_agent with the role supervisor, also while another session of yours is being answered, " +
+		"so your subagents must work in the background while you keep checking the run. Left out, Sentinel calls its own model for the supervisor."}
 	sessionID := str("The session id, as sentinel_run_status listed it under waiting_for_your_agent.")
 
 	return []mcp.Tool{
@@ -98,18 +101,23 @@ func mcpTools(env Env) []mcp.Tool {
 			Description: "Send Sentinel a task together with the work in this folder that is not on GitHub yet. Sentinel finishes it in " +
 				"its sandbox, verifies it and opens a pull request. Returns the run id at once.",
 			InputSchema: object(map[string]any{
-				"task":      str("What to do, in one or two sentences."),
-				"base":      base,
-				"qa_by_you": qaByYou,
+				"task":              str("What to do, in one or two sentences."),
+				"base":              base,
+				"qa_by_you":         qaByYou,
+				"supervisor_by_you": supervisorByYou,
 			}, "task"),
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
 				var a struct {
-					Task    string `json:"task"`
-					Base    string `json:"base"`
-					QAByYou bool   `json:"qa_by_you"`
+					Task            string `json:"task"`
+					Base            string `json:"base"`
+					QAByYou         bool   `json:"qa_by_you"`
+					SupervisorByYou bool   `json:"supervisor_by_you"`
 				}
 				if r, ok := mcpArgs(raw, &a); !ok {
 					return r
+				}
+				if a.SupervisorByYou && !a.QAByYou {
+					return mcp.Result{Text: "supervisor_by_you needs qa_by_you: you answer the supervisor only with the rest of the run's sessions", IsError: true}
 				}
 				argv := []string{"run", "--json", "--no-wait"}
 				if a.Base != "" {
@@ -117,6 +125,9 @@ func mcpTools(env Env) []mcp.Tool {
 				}
 				if a.QAByYou {
 					argv = append(argv, "--qa-by-agent")
+				}
+				if a.SupervisorByYou {
+					argv = append(argv, "--supervisor-by-agent")
 				}
 				return mcpCommand(ctx, env, append(argv, "--", a.Task))
 			},

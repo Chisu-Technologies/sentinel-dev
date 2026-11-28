@@ -289,13 +289,16 @@ has the role `reviewer-a`) and `sentinel-implementer` (the agent's own model);
 `sentinel-reviewer-b` (Sonnet) answers a second reviewer where a Sentinel asks for one.
 It needs a Sentinel with this feature; an older one uses its own model.
 
-The agent answers the supervisor of a task as well, with the subagent
+With `supervisor_by_you: true` beside it (`--supervisor-by-agent` on `sentinel run`),
+the agent answers the supervisor of the task as well, with the subagent
 `sentinel-supervisor` (the agent's own model). The implementer and the QA consult the
 supervisor while they work, so a `supervisor` session can appear while another session
 is being answered and waits for its answer: the agent keeps asking
 `sentinel_run_status` while its subagents work. A `supervisor` session that no subagent
-takes within 30 minutes ends without an answer, and the task goes on without it. A
-Sentinel older than this calls its own model for the supervisor.
+takes within 30 minutes ends without an answer, and the task goes on without it. The
+Claude Code plugin asks for it. An agent that does not ask, such as a plugin older
+than this, keeps Sentinel's own model for the supervisor, and so does a Sentinel older
+than this.
 
 Each tool runs the command you would type, with `--json`, so the agent gets what a
 script gets. Nothing but protocol messages is written to stdout.

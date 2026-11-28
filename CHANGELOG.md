@@ -9,12 +9,14 @@ Notable changes are listed here, following
 
 ### Changed
 
-- A run your agent answers (`qa_by_you`, `--qa-by-agent`) has its task's supervisor
-  answered by your agent too, with the new subagent `sentinel-supervisor`. Until now
-  Sentinel called its own model for the supervisor in those runs. The plugin starts
-  its subagents in the background and keeps checking the run, because a session can
-  consult the supervisor while it is being answered. It needs a Sentinel that hands
-  the supervisor's sessions to the agent; an older one calls its own model for them.
+- A run your agent answers (`qa_by_you`, `--qa-by-agent`) can have its task's
+  supervisor answered by your agent too: `supervisor_by_you` on `sentinel_run_task`,
+  `--supervisor-by-agent` on `sentinel run`, and the new subagent
+  `sentinel-supervisor`. Until now Sentinel called its own model for the supervisor
+  in those runs. The plugin asks for it, starts its subagents in the background and
+  keeps checking the run, because a session can consult the supervisor while it is
+  being answered. An agent that does not ask for it, such as an older plugin, keeps
+  Sentinel's model for the supervisor; so does an older Sentinel.
 - A task that stopped after its QA approved the change continues after that QA when
   it is resumed, instead of running the QA again. It does so only for the change QA
   approved, on the commit it started from.
