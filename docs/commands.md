@@ -225,8 +225,8 @@
 
 `sentinel mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server
 over stdio. Your agent writes the change, with its own model and its own sign-in;
-Sentinel runs the tests in its sandbox, has a QA and reviewers that are not the model
-that wrote the change check it, and signs the result. Sentinel never merges.
+Sentinel runs the tests in its sandbox, has a QA and an adversarial QA that are not the
+model that wrote the change check it, and signs the result. Sentinel never merges.
 
 In Claude Code:
 
@@ -274,18 +274,20 @@ argument `mcp`. The server it reaches is the one of `sentinel login`, or
 | `sentinel_list_repos` | The repositories connected to Sentinel, and how far its Brain has read each one. Read-only. |
 | `sentinel_brain` | What the Brain knows of one repository: the commit it read, its files with their headings, and the digest of each part. Read-only. |
 | `sentinel_stop_run` | Stop one run that has not ended. |
-| `sentinel_session_open` | Take one implementer, QA or reviewer session a run waits for your agent to answer: the token, the instructions and the only tools the subagent may call. |
+| `sentinel_session_open` | Take one implementer, QA or adversarial QA session a run waits for your agent to answer: the token, the instructions and the only tools the subagent may call. |
 | `sentinel_session_call` | Call one tool of that session; Sentinel runs it in its sandbox. |
 
 With `qa_by_you: true` (`--qa-by-agent` on `sentinel verify` and `sentinel run`), the
-agent that sends a run answers its QA and both reviewers, and makes the fixes they
+agent that sends a run answers its QA and its adversarial QA, and makes the fixes they
 send back, with its own subagents, on its own plan, instead of the model Sentinel
 calls with a key. `sentinel_run_status`
 then lists the sessions under `waiting_for_your_agent`; Sentinel still runs every
 tool and decides the verdict by its own rules, and stops the run if no subagent takes
 a session within 30 minutes. The Claude Code plugin does this by itself, with the
-subagents `sentinel-qa`, `sentinel-reviewer-a` (Opus), `sentinel-reviewer-b`
-(Sonnet) and `sentinel-implementer` (the agent's own model). It needs a Sentinel with this feature; an older one uses its own model.
+subagents `sentinel-qa`, `sentinel-reviewer-a` (Opus; the adversarial QA, whose session
+has the role `reviewer-a`) and `sentinel-implementer` (the agent's own model);
+`sentinel-reviewer-b` (Sonnet) answers a second reviewer where a Sentinel asks for one.
+It needs a Sentinel with this feature; an older one uses its own model.
 
 Each tool runs the command you would type, with `--json`, so the agent gets what a
 script gets. Nothing but protocol messages is written to stdout.

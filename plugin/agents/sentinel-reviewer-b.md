@@ -1,6 +1,6 @@
 ---
 name: sentinel-reviewer-b
-description: "Sentinel's second independent reviewer, on a different model from the first. Use it for each waiting session whose role is reviewer-b."
+description: "A second reviewer on a different model, for a Sentinel that asks for one. Use it for each waiting session whose role is reviewer-b."
 model: sonnet
 tools:
   - mcp__plugin_sentinel_sentinel__sentinel_session_open

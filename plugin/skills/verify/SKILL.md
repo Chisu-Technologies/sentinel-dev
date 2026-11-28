@@ -1,19 +1,20 @@
 ---
 name: verify
-description: "Send the change you made in this repository to Sentinel, which runs the tests in its sandbox, has an independent QA and reviewers check it, and opens a pull request. Use it when a change is ready, before you call it done, and when the user asks to verify, check or ship a change with Sentinel."
+description: "Send the change you made in this repository to Sentinel, which runs the tests in its sandbox, has an independent QA and an adversarial QA check it, and opens a pull request. Use it when a change is ready, before you call it done, and when the user asks to verify, check or ship a change with Sentinel."
 ---
 
 Sentinel runs on this computer and verifies a change outside your own session: it
 applies the work to the repository's last commit on GitHub, runs the tests in a
-sandbox, has a QA and reviewers that are not you check it, proves that new tests
-fail without the fix, signs the result and opens a pull request. It never merges.
+sandbox, has a QA and an adversarial QA that are not you check it, records whether
+the new tests fail without the fix, signs the result and opens a pull request. It
+never merges.
 
 1. Make sure the change is complete and the repository's own tests pass where you
    can run them. Do not commit or push: Sentinel takes the work as it is in the
    folder, including what is not on GitHub yet.
 2. Call the `sentinel_run_task` tool with a one or two sentence `task` that says what
    the change does, the way a person would describe it in a pull request, and
-   `qa_by_you: true`, so your subagents answer its QA and reviewers, and make the
+   `qa_by_you: true`, so your subagents answer its QA and adversarial QA, and make the
    fixes they ask for, on the user's plan instead of a key. Pass `base` only when the pull request should target a
    branch other than the repository's default.
 3. It returns a run id at once. Call `sentinel_run_status` with that id about once a
@@ -21,7 +22,7 @@ fail without the fix, signs the result and opens a pull request. It never merges
    `cancelled`). Do not start a second run for the same change while one is going.
    When the status lists sessions under `waiting_for_your_agent`, start one subagent
    per session, all at once, and give each its `session_id`: `sentinel-qa` for the
-   role `qa`, `sentinel-reviewer-a` for `reviewer-a`, `sentinel-reviewer-b` for
+   role `qa`, `sentinel-reviewer-a` for `reviewer-a` (the adversarial QA), `sentinel-reviewer-b` for
    `reviewer-b` and `sentinel-implementer` for `implementer`. Then go back to checking the status. Sentinel stops the run if no
    subagent takes a session within 30 minutes.
 4. Tell the user what Sentinel reports, exactly: the final status, the pull request
