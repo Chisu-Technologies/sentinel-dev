@@ -281,6 +281,7 @@ argument `mcp`. The server it reaches is the one of `sentinel login`, or
 | `sentinel_session_open` | Take one supervisor, implementer, QA or adversarial QA session a run waits for your agent to answer: the token, the instructions and the only tools the subagent may call. |
 | `sentinel_session_call` | Call one tool of that session; Sentinel runs it in its sandbox. |
 | `sentinel_waiting_sessions` | Every session on this Sentinel that waits for the agent to answer, whoever started the work, the panel included; each is taken with `sentinel_session_open`. Read-only. |
+| `sentinel_instructions` | The full instructions of one of the plugin's subagents (`kind` `role`) or skills (`kind` `skill`), as the installed `sentinel` serves them, with its version; long ones come in parts. Needs no server and no sign-in. Read-only. |
 
 With `qa_by_you: true` (`--qa-by-agent` on `sentinel verify` and `sentinel run`), the
 agent that sends a run answers its QA and its adversarial QA, and makes the fixes they

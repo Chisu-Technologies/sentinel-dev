@@ -289,6 +289,31 @@ func mcpTools(env Env) []mcp.Tool {
 				return mcpWaitingSessions(ctx, env)
 			},
 		},
+		{
+			Name:  "sentinel_instructions",
+			Title: "Read the instructions of a Sentinel role or skill",
+			Description: "The full instructions of one of the plugin's subagents (kind \"role\", name such as sentinel-qa) or " +
+				"skills (kind \"skill\", name such as verify), as this version of Sentinel serves them, with its version. " +
+				"Needs no server and no sign-in. Long instructions come in parts: when the answer says parts is more than 1, " +
+				"call again with part 2, then 3, to the last one, before you do anything else.",
+			InputSchema: object(map[string]any{
+				"kind": map[string]any{"type": "string", "enum": []string{"role", "skill"}, "description": "\"role\" for a subagent, \"skill\" for a skill."},
+				"name": str("The name of the role or skill, as the plugin's file for it says."),
+				"part": map[string]any{"type": "integer", "minimum": 1, "description": "To read a later part of long instructions: its number."},
+			}, "kind", "name"),
+			ReadOnly: true,
+			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
+				var a struct {
+					Kind string `json:"kind"`
+					Name string `json:"name"`
+					Part int    `json:"part"`
+				}
+				if r, ok := mcpArgs(raw, &a); !ok {
+					return r
+				}
+				return mcpInstructionsFor(env.Build.Version, a.Kind, a.Name, a.Part)
+			},
+		},
 	}
 }
 

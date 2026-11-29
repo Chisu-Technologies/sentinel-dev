@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -120,25 +119,7 @@ func TestClaudeRunsOnThePlanNotOnAKey(t *testing.T) {
 	}
 }
 
-func TestAttendGivesEachRoleThePluginsOwnInstructions(t *testing.T) {
-	plugin, err := filepath.Glob(filepath.Join("..", "..", "plugin", "agents", "*.md"))
-	if err != nil || len(plugin) != 5 {
-		t.Fatalf("plugin agents: %v %v", plugin, err)
-	}
-	for _, path := range plugin {
-		want, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		got, err := attendRoles.ReadFile("roles/" + filepath.Base(path))
-		if err != nil {
-			t.Fatalf("%s is not built into the command: %v", filepath.Base(path), err)
-		}
-		normal := func(b []byte) string { return strings.ReplaceAll(string(b), "\r\n", "\n") }
-		if normal(got) != normal(want) {
-			t.Errorf("internal/cli/roles/%s differs from plugin/agents: copy it again", filepath.Base(path))
-		}
-	}
+func TestAttendGivesEachRoleItsInstructions(t *testing.T) {
 	prompt, err := attendPrompt(server.AgentSession{ID: "S1", RunID: "R1", Role: "qa"})
 	if err != nil {
 		t.Fatal(err)

@@ -18,9 +18,10 @@ import (
 	"github.com/Chisu-Technologies/sentinel-dev/internal/server"
 )
 
-// The plugin's five subagents, as the plugin ships them. A test keeps these
-// copies equal to plugin/agents, so a session answered by `attend` gets the
-// same instructions as one answered by a subagent in the user's own chat.
+// The plugin's five subagents, in full. The plugin's own files for them are
+// stubs that ask sentinel_instructions for this text, so a session answered by
+// `attend` and one answered by a subagent in the user's own chat get the same
+// instructions.
 //
 //go:embed roles/*.md
 var attendRoles embed.FS
@@ -396,13 +397,7 @@ func attendRole(role string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	text := strings.ReplaceAll(string(data), "\r\n", "\n")
-	if strings.HasPrefix(text, "---\n") {
-		if end := strings.Index(text[4:], "\n---\n"); end >= 0 {
-			text = text[4+end+5:]
-		}
-	}
-	return strings.TrimSpace(text), nil
+	return stripFrontmatter(string(data)), nil
 }
 
 // attendPrompt is the first message of the agent on a session.

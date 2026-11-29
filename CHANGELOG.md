@@ -7,6 +7,16 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+### Changed
+
+- The instructions of the plugin's subagents and skills will live once, inside the
+  `sentinel` binary, and the plugin's files will be short stubs that fetch them when
+  they start, through the new read-only MCP tool `sentinel_instructions` (`kind`,
+  `name`, and `part` for long text). The plugin updates apart from the binary, so an
+  old plugin no longer runs a newer Sentinel with stale instructions. An installed
+  plugin from before keeps its full text and works as it did; a new plugin with an
+  older `sentinel` says that `sentinel update` fixes it.
+
 ## [0.14.0] - 2026-11-29
 
 ### Added
