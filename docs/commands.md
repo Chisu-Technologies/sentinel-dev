@@ -7,6 +7,7 @@
 | Command | What it does |
 | --- | --- |
 | `sentinel agents` | Add `sentinel mcp` to the coding agents on this machine (Claude Code, Codex, Gemini CLI, Cursor) and to the Claude desktop app. In Claude Code it also adds a hook that, when Claude Code stops at its limit, shows a desktop notification suggesting `sentinel run --from-claude-code`. `--dry-run` says what it would add and changes nothing. |
+| `sentinel attend` | Answer every session that waits for your coding agent, the work the panel starts included, with your own Claude Code, until you stop it with Ctrl+C. Each session gets Claude Code without a terminal, signed in as you use it, with no tools but the session's: an empty folder, none of your plugins or hooks, and the instructions of the plugin's subagent for its role. A session whose agent stops before its end is continued in the same conversation, and left after three stops; when your plan reaches its limit, `attend` waits for it to reset and continues. `--parallel` (default 3) is how many sessions run at once. A key in `ANTHROPIC_API_KEY` or a similar variable is not passed to Claude Code, so it runs on your plan. |
 | `sentinel cancel <run id>` | Stop a run of a Sentinel server. |
 | `sentinel down` | Stop Sentinel on this machine. Its data stays. |
 | `sentinel backup` | Back up the data of Sentinel on this machine: its three databases, each dump checked by a `SHA256SUMS`, in a new folder under the installation's `backups` (or `--out`). It works with Sentinel running or stopped and deletes no older backup. The master key stays in the installation's `.env`, which the backup does not carry; keep that file with it. |
@@ -315,7 +316,8 @@ With "Your coding agent" turned on in the panel's Settings, under Model access, 
 the panel starts (a run, or a task of a plan from the board) waits
 for the agent instead of calling a model. The agent does not know those run ids, so
 `sentinel_waiting_sessions` lists every waiting session and `/sentinel:attend` answers
-them with subagents until you tell it to stop. A session that no subagent takes within
+them with subagents until you tell it to stop. `sentinel attend` does the same in a
+terminal of its own, with no chat open. A session that no subagent takes within
 30 minutes stops its run.
 
 Each tool runs the command you would type, with `--json`, so the agent gets what a

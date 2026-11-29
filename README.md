@@ -140,6 +140,9 @@ the commit GitHub already has and a patch of your working tree (`run`); they rea
 the state of your runs, and `watch` their recent log lines. Only `sentinel run` reads
 your working tree and sends it, as the patch that `sentinel run --dry-run` lists.
 `sentinel update` contacts only GitHub, for the latest release of the command.
+`sentinel attend` asks your server, with your API key, which sessions wait for your
+agent, and starts your own Claude Code on each; what Claude Code sends is what it sends
+whenever you use it.
 
 ## Requirements (planned)
 

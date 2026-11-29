@@ -92,6 +92,7 @@ Usage:
 Commands:
   cancel <run id>           Stop a run of a Sentinel server
   agents [--dry-run]        Add Sentinel to the coding agents on this machine
+  attend [--parallel <n>]   Answer every session that waits for your agent, with Claude Code
   backup [--out <folder>]   Back up the data of Sentinel on this machine
   doctor [destination]      Check this machine, or a server before installing on it
   down                      Stop Sentinel on this machine; its data stays
@@ -132,6 +133,8 @@ func Run(ctx context.Context, args []string, env Env) int {
 		return runVersion(rest, env)
 	case "agents":
 		return runAgents(ctx, rest, env)
+	case "attend":
+		return runAttend(ctx, rest, env)
 	case limitWarningCommand:
 		return runLimitWarning(rest, env)
 	case "backup":

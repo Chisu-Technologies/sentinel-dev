@@ -9,6 +9,11 @@ Notable changes are listed here, following
 
 ### Added
 
+- `sentinel attend` answers every session that waits for your agent with your own
+  Claude Code, in a terminal of its own, with no chat open: Claude Code runs without a
+  terminal on your plan, with only the session's tools and the plugin's instructions
+  for the session's role. It continues an agent that stopped before its session's
+  end, leaves a session after three stops, and waits for your plan's limit to reset.
 - An agent can attend Sentinel and answer the work its panel starts, not only the runs
   it sent: the MCP tool `sentinel_waiting_sessions`, which lists every session that
   waits for the agent, and the plugin skill `attend`. It needs the option "Your coding
