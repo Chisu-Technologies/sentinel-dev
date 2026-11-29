@@ -92,6 +92,9 @@ type attendOutcome struct {
 	Started bool
 	// Tail is the end of what the agent wrote, for the person.
 	Tail string
+	// Conversation is the agent's own id for the conversation, when the agent
+	// names it (Codex's thread, an ACP session); empty keeps the job's.
+	Conversation string
 }
 
 // agentDriver runs the user's coding agent on one session.
@@ -109,8 +112,9 @@ type sessionLister interface {
 func runAttend(ctx context.Context, args []string, env Env) int {
 	fs := flag.NewFlagSet("attend", flag.ContinueOnError)
 	parallel := fs.Int("parallel", 3, "how many sessions the agent answers at once")
-	model := fs.String("model", "", "the model your agent runs on; empty means its own default")
-	if code := parse(fs, args, env, "attend [--parallel <n>] [--model <name>]"); code >= 0 {
+	model := fs.String("model", "", "the model your agent runs on; empty means its own default (claude and codex)")
+	agent := fs.String("agent", "claude", "the coding agent that answers: "+strings.Join(attendAgentNames(), ", "))
+	if code := parse(fs, args, env, "attend [--agent <name>] [--parallel <n>] [--model <name>]"); code >= 0 {
 		return code
 	}
 	if fs.NArg() != 0 {
@@ -125,7 +129,7 @@ func runAttend(ctx context.Context, args []string, env Env) int {
 	if code >= 0 {
 		return code
 	}
-	driver, err := newClaudeDriver(env, *model)
+	driver, err := newAttendDriver(env, *agent, *model)
 	if err != nil {
 		fmt.Fprintf(env.Stderr, "sentinel attend: %v\n", err)
 		return ExitFailed
@@ -134,6 +138,26 @@ func runAttend(ctx context.Context, args []string, env Env) int {
 	fmt.Fprintf(env.Stdout, "Attending Sentinel with %s, up to %d sessions at once. Stop with Ctrl+C.\n", driver.Name(), *parallel)
 	fmt.Fprintln(env.Stdout, "Work started from the panel waits for this agent when \"Your coding agent\" is on in Settings, under Model access.")
 	return loop.run(ctx)
+}
+
+// newAttendDriver is the driver of the agent named: Claude Code through its
+// stream-json output, Codex through its app-server, and every other agent
+// through the Agent Client Protocol, as Orca drives each.
+func newAttendDriver(env Env, agent, model string) (agentDriver, error) {
+	switch agent {
+	case "claude":
+		return newClaudeDriver(env, model)
+	case "codex":
+		return newCodexDriver(env, model)
+	}
+	spec, ok := acpAgentNamed(agent)
+	if !ok {
+		return nil, fmt.Errorf("unknown agent %q: use one of %s", agent, strings.Join(attendAgentNames(), ", "))
+	}
+	if model != "" {
+		return nil, fmt.Errorf("--model is for claude and codex; %s runs on the model it is set to", spec.Label)
+	}
+	return newACPDriver(env, spec)
 }
 
 // attendLoop lists the waiting sessions and hands each one, once, to the agent.
@@ -269,6 +293,9 @@ func (l *attendLoop) attend(ctx context.Context, s server.AgentSession) {
 		out := l.driver.Answer(ctx, job)
 		if ctx.Err() != nil {
 			return
+		}
+		if out.Conversation != "" {
+			job.Conversation = out.Conversation
 		}
 		switch out.Stop {
 		case stopAnswered:
