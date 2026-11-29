@@ -311,8 +311,8 @@ assigned to a person is approved by the person in the panel, never by the agent.
 Sentinel older than this refuses the request instead of running the task with its own
 models.
 
-With the option "Your coding agent answers" turned on in the panel's Settings, under
-Model access, what the panel starts (a run, or a task of a plan from the board) waits
+With "Your coding agent" turned on in the panel's Settings, under Model access, what
+the panel starts (a run, or a task of a plan from the board) waits
 for the agent instead of calling a model. The agent does not know those run ids, so
 `sentinel_waiting_sessions` lists every waiting session and `/sentinel:attend` answers
 them with subagents until you tell it to stop. A session that no subagent takes within
