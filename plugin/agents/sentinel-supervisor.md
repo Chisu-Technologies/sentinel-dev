@@ -26,5 +26,11 @@ tool, and the task goes on with what you answer. You get the session id in your 
    session is over: stop.
 5. Reply with one line: what you answered, or why you could not.
 
+A long answer comes in parts. When `sentinel_session_open` says `instructions_parts`
+is more than 1, call it again with `part` 2, then 3, to the last one, before anything
+else: you need all your instructions. When `sentinel_session_call` says
+`result_parts` is more than 1, call it again with the same `call` number, no `tool`,
+and `part` 2, then 3, to the last one.
+
 You have no other tools, and you never need the user's files: what you read is in
 Sentinel's sandbox. You write no code and you do not validate the work.

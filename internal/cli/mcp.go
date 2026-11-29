@@ -222,33 +222,40 @@ func mcpTools(env Env) []mcp.Tool {
 			Name:  "sentinel_session_open",
 			Title: "Open a session of a run",
 			Description: "Take one session a run waits for you to answer, as a subagent of your own. Returns your token, " +
-				"the instructions to follow and the only tools you may call, with sentinel_session_call. A session has one subagent.",
+				"the instructions to follow and the only tools you may call, with sentinel_session_call. A session has one subagent. " +
+				"Long instructions come in parts: when the answer says instructions_parts is more than 1, call again with " +
+				"part 2, then 3, to the last one, before you do anything else.",
 			InputSchema: object(map[string]any{
 				"session_id": sessionID,
 				"model":      str("The model you are, as your agent names it. The receipt shows it as declared."),
+				"part":       map[string]any{"type": "integer", "minimum": 1, "description": "To read a later part of the instructions of the session you opened: its number."},
 			}, "session_id", "model"),
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
 				var a struct {
 					SessionID string `json:"session_id"`
 					Model     string `json:"model"`
+					Part      int    `json:"part"`
 				}
 				if r, ok := mcpArgs(raw, &a); !ok {
 					return r
 				}
-				return mcpSessionOpen(ctx, env, a.SessionID, a.Model)
+				return mcpSessionOpen(ctx, env, a.SessionID, a.Model, a.Part)
 			},
 		},
 		{
 			Name:  "sentinel_session_call",
 			Title: "Call a tool of your session",
 			Description: "Call one tool of the session you opened. Sentinel runs it in its sandbox and returns what it gave. " +
-				"When it says running, call again with the same call number and no tool. After submit_verdict the session ends.",
+				"When it says running, call again with the same call number and no tool. A long answer comes in parts: when it " +
+				"says result_parts is more than 1, call again with the same call number, no tool, and part 2, then 3, to the " +
+				"last one. After submit_verdict the session ends.",
 			InputSchema: object(map[string]any{
 				"session_id": sessionID,
 				"token":      str("The token sentinel_session_open gave you."),
 				"tool":       str("The tool to call, one of the session's tools."),
 				"input":      map[string]any{"type": "object", "description": "The tool's arguments, as its schema asks."},
-				"call":       map[string]any{"type": "integer", "minimum": 1, "description": "To keep waiting for a call that said running: its number."},
+				"call":       map[string]any{"type": "integer", "minimum": 1, "description": "To keep waiting for a call that said running, or to read a later part of its answer: its number."},
+				"part":       map[string]any{"type": "integer", "minimum": 1, "description": "To read a later part of the answer to a call: the part's number, with the call's number and no tool."},
 			}, "session_id", "token"),
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
 				var a struct {
@@ -257,11 +264,12 @@ func mcpTools(env Env) []mcp.Tool {
 					Tool      string         `json:"tool"`
 					Input     map[string]any `json:"input"`
 					Call      int            `json:"call"`
+					Part      int            `json:"part"`
 				}
 				if r, ok := mcpArgs(raw, &a); !ok {
 					return r
 				}
-				return mcpSessionCall(ctx, env, a.SessionID, a.Token, a.Tool, a.Input, a.Call)
+				return mcpSessionCall(ctx, env, a.SessionID, a.Token, a.Tool, a.Input, a.Call, a.Part)
 			},
 		},
 		mcpPlanStatusTool(env, object, str),

@@ -23,5 +23,11 @@ tool, and its own rules decide the verdict. You get the session id in your task.
    ask. When an answer says `done` or `expired`, the session is over: stop.
 5. Reply with one line: the verdict you submitted, or why you could not.
 
+A long answer comes in parts. When `sentinel_session_open` says `instructions_parts`
+is more than 1, call it again with `part` 2, then 3, to the last one, before anything
+else: you need all your instructions. When `sentinel_session_call` says
+`result_parts` is more than 1, call it again with the same `call` number, no `tool`,
+and `part` 2, then 3, to the last one.
+
 You have no other tools, and you never need the user's files: everything you check
 is in Sentinel's sandbox.

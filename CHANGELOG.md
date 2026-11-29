@@ -33,9 +33,29 @@ Notable changes are listed here, following
   it is resumed, instead of running the QA again. It does so only for the change QA
   approved, on the commit it started from.
 - On a small screen the bar at the bottom has a tab for the runs.
+- A change QA approved is reviewed by one adversarial QA. The pairs of reviewers it
+  replaced are gone, and with them the choice of a second reviewer's model in
+  Settings.
 
 ### Fixed
 
+- A session whose instructions, or a tool's answer, are long reaches your agent whole.
+  `sentinel_session_open` and `sentinel_session_call` hand a long answer over in parts,
+  which your agent asks for with `part`. Claude Code saves a large tool answer to a
+  file and shows its first 2 KB; a subagent of the plugin has only those two tools and
+  could not read the rest, so it worked from a fragment of its instructions or
+  reported itself blocked.
+- In a Node repository whose `test` script is not a test runner (a chain of
+  validators, a linter), the tests QA writes of its own are run, with `node --test`
+  after the project's install. They were handed to that script, which ignored them,
+  and the run said they had passed.
+- The tests QA writes are shown in the pull request in any language, with the output
+  of running them. Only Python files were shown.
+- The search the agents locate code with understands the regular expressions and
+  globs it is described with. It answered "no matches" to `(a|b)`, to `a+` and to a
+  glob such as `*.{js,ts}` over files that matched, and it searched `.git/`.
+- A stopped task that names another task, such as `task-63`, shows the name whole.
+  It was shown as `ta[REDACTED]`.
 - `sentinel login --chatgpt` signs in and the server keeps the sign-in. It answered
   401 to the command, so the panel went on offering "Continue with ChatGPT".
 - A ChatGPT plan lists its models and a task can use them. The server read the plan's
