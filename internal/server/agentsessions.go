@@ -8,13 +8,14 @@ import (
 	"net/url"
 )
 
-// AgentSession is an implementer, QA or reviewer session of a run that waits for the user's
-// own coding agent to answer it (Sentinel 7.16, open edition).
+// AgentSession is a supervisor, implementer, QA or reviewer session of a run that waits
+// for the user's own coding agent to answer it (Sentinel 7.16, open edition).
 type AgentSession struct {
 	ID      string `json:"id"`
 	RunID   string `json:"run_id"`
 	StoryID string `json:"story_id"`
-	// Role is implementer, qa, reviewer-a or reviewer-b.
+	// Role is supervisor, implementer, qa, reviewer-a or reviewer-b. It is the
+	// server's word and is passed on as it comes.
 	Role string `json:"role"`
 }
 
@@ -37,16 +38,22 @@ type CallResult struct {
 	Result json.RawMessage `json:"result,omitempty"`
 }
 
-// AgentSessions lists the sessions of one run that wait for an agent. A server
-// without them (hosted, or older) answers 404, which is an empty list here.
+// AgentSessions lists the sessions of one run that wait for an agent, or, with an
+// empty run id, every waiting session of the organization: the panel can start work
+// whose run id the agent never saw. A server without them (hosted, or older)
+// answers 404, which is an empty list here.
 func (c *Client) AgentSessions(ctx context.Context, runID string) ([]AgentSession, error) {
-	if !ValidRunID(runID) {
-		return nil, errors.New("not a valid run id")
+	path := "/api/org/agent-sessions"
+	if runID != "" {
+		if !ValidRunID(runID) {
+			return nil, errors.New("not a valid run id")
+		}
+		path += "?" + url.Values{"run_id": {runID}}.Encode()
 	}
 	var out struct {
 		Sessions []AgentSession `json:"sessions"`
 	}
-	err := c.do(ctx, http.MethodGet, "/api/org/agent-sessions?"+url.Values{"run_id": {runID}}.Encode(), nil, http.StatusOK, &out)
+	err := c.do(ctx, http.MethodGet, path, nil, http.StatusOK, &out)
 	var apiErr *APIError
 	if errors.As(err, &apiErr) && apiErr.Status == http.StatusNotFound {
 		return nil, nil

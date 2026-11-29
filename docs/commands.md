@@ -7,6 +7,7 @@
 | Command | What it does |
 | --- | --- |
 | `sentinel agents` | Add `sentinel mcp` to the coding agents on this machine (Claude Code, Codex, Gemini CLI, Cursor) and to the Claude desktop app. In Claude Code it also adds a hook that, when Claude Code stops at its limit, shows a desktop notification suggesting `sentinel run --from-claude-code`. `--dry-run` says what it would add and changes nothing. |
+| `sentinel attend` | Answer every session that waits for your coding agent, the work the panel starts included, with your own coding agent, until you stop it with Ctrl+C. `--agent` names it: `claude` (the default), `codex`, or one that speaks the Agent Client Protocol: `antigravity`, `auggie`, `cline`, `codebuddy`, `copilot`, `cursor`, `devin`, `droid`, `goose`, `grok`, `hermes`, `kilo`, `kimi`, `kiro`, `opencode` or `qwen`. Each session gets the agent without a terminal, signed in as you use it, in an empty folder, with Sentinel's MCP server and the instructions of the plugin's subagent for its role, and nothing in the agent's own configuration changes. Claude Code gets no tools but the session's and none of your plugins or hooks; Codex runs read-only and every command or file change it asks for is declined; an ACP agent may use the session's tools only. A session whose agent stops before its end is continued in the same conversation, and left after three stops; when your plan reaches its limit, `attend` waits for it to reset and continues. `--parallel` (default 3) is how many sessions run at once. A key in `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or a similar variable is not passed to Claude Code or Codex, so they run on your plan. `--model` is for `claude` and `codex`. |
 | `sentinel cancel <run id>` | Stop a run of a Sentinel server. |
 | `sentinel down` | Stop Sentinel on this machine. Its data stays. |
 | `sentinel backup` | Back up the data of Sentinel on this machine: its three databases, each dump checked by a `SHA256SUMS`, in a new folder under the installation's `backups` (or `--out`). It works with Sentinel running or stopped and deletes no older backup. The master key stays in the installation's `.env`, which the backup does not carry; keep that file with it. |
@@ -225,8 +226,8 @@
 
 `sentinel mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server
 over stdio. Your agent writes the change, with its own model and its own sign-in;
-Sentinel runs the tests in its sandbox, has a QA and reviewers that are not the model
-that wrote the change check it, and signs the result. Sentinel never merges.
+Sentinel runs the tests in its sandbox, has a QA and an adversarial QA that are not the
+model that wrote the change check it, and signs the result. Sentinel never merges.
 
 In Claude Code:
 
@@ -236,8 +237,9 @@ claude mcp add --transport stdio sentinel -- sentinel mcp
 
 Or install the Sentinel plugin, which brings the same server and teaches Claude Code
 when to use it: `/sentinel:verify` sends the change you made, `/sentinel:verify-pr`
-checks a pull request, and `/sentinel:runs` shows the latest runs. Claude Code also
-uses them on its own when a change is ready.
+checks a pull request, `/sentinel:plan` runs the tasks of a plan of the Architect,
+`/sentinel:attend` answers what you start from the panel and `/sentinel:runs` shows
+the latest runs. Claude Code also uses them on its own when a change is ready.
 
 ```bash
 claude plugin marketplace add Chisu-Technologies/sentinel-dev
@@ -270,22 +272,53 @@ argument `mcp`. The server it reaches is the one of `sentinel login`, or
 | `sentinel_verify_pull_request` | Verify a pull request of the repository in the agent's folder. Returns the run id at once. |
 | `sentinel_run_task` | Send a task with the work in the agent's folder that is not on GitHub yet. Returns the run id at once. |
 | `sentinel_run_status` | Where a run is and, once it ends, its pull request, verdict, tests and cost. Read-only. |
+| `sentinel_plan_status` | Where a plan of the Architect is: its tasks with their state, which are ready to run, their runs and pull requests, and the sessions that wait for the agent. Read-only. |
+| `sentinel_plan_run` | Start the tasks of an approved plan that you name, or the first ready one. A task assigned to a person is approved by the person in the panel; this tool never approves it. |
 | `sentinel_list_runs` | The latest runs. Read-only. |
 | `sentinel_list_repos` | The repositories connected to Sentinel, and how far its Brain has read each one. Read-only. |
 | `sentinel_brain` | What the Brain knows of one repository: the commit it read, its files with their headings, and the digest of each part. Read-only. |
 | `sentinel_stop_run` | Stop one run that has not ended. |
-| `sentinel_session_open` | Take one implementer, QA or reviewer session a run waits for your agent to answer: the token, the instructions and the only tools the subagent may call. |
+| `sentinel_session_open` | Take one supervisor, implementer, QA or adversarial QA session a run waits for your agent to answer: the token, the instructions and the only tools the subagent may call. |
 | `sentinel_session_call` | Call one tool of that session; Sentinel runs it in its sandbox. |
+| `sentinel_waiting_sessions` | Every session on this Sentinel that waits for the agent to answer, whoever started the work, the panel included; each is taken with `sentinel_session_open`. Read-only. |
 
 With `qa_by_you: true` (`--qa-by-agent` on `sentinel verify` and `sentinel run`), the
-agent that sends a run answers its QA and both reviewers, and makes the fixes they
+agent that sends a run answers its QA and its adversarial QA, and makes the fixes they
 send back, with its own subagents, on its own plan, instead of the model Sentinel
 calls with a key. `sentinel_run_status`
 then lists the sessions under `waiting_for_your_agent`; Sentinel still runs every
 tool and decides the verdict by its own rules, and stops the run if no subagent takes
 a session within 30 minutes. The Claude Code plugin does this by itself, with the
-subagents `sentinel-qa`, `sentinel-reviewer-a` (Opus), `sentinel-reviewer-b`
-(Sonnet) and `sentinel-implementer` (the agent's own model). It needs a Sentinel with this feature; an older one uses its own model.
+subagents `sentinel-qa`, `sentinel-reviewer-a` (Opus; the adversarial QA, whose session
+has the role `reviewer-a`) and `sentinel-implementer` (the agent's own model);
+`sentinel-reviewer-b` (Sonnet) answers a second reviewer where a Sentinel asks for one.
+It needs a Sentinel with this feature; an older one uses its own model.
+
+With `supervisor_by_you: true` beside it (`--supervisor-by-agent` on `sentinel run`),
+the agent answers the supervisor of the task as well, with the subagent
+`sentinel-supervisor` (the agent's own model). The implementer and the QA consult the
+supervisor while they work, so a `supervisor` session can appear while another session
+is being answered and waits for its answer: the agent keeps asking
+`sentinel_run_status` while its subagents work. A `supervisor` session that no subagent
+takes within 30 minutes ends without an answer, and the task goes on without it. The
+Claude Code plugin asks for it. An agent that does not ask, such as a plugin older
+than this, keeps Sentinel's own model for the supervisor, and so does a Sentinel older
+than this.
+
+The tasks of a plan of the Architect can be answered the same way with
+`sentinel_plan_status` and `sentinel_plan_run`, which take `qa_by_you` and
+`supervisor_by_you` as `sentinel_run_task` does and start one task at a time. A task
+assigned to a person is approved by the person in the panel, never by the agent. A
+Sentinel older than this refuses the request instead of running the task with its own
+models.
+
+With "Your coding agent" turned on in the panel's Settings, under Model access, what
+the panel starts (a run, or a task of a plan from the board) waits
+for the agent instead of calling a model. The agent does not know those run ids, so
+`sentinel_waiting_sessions` lists every waiting session and `/sentinel:attend` answers
+them with subagents until you tell it to stop. `sentinel attend` does the same in a
+terminal of its own, with no chat open. A session that no subagent takes within
+30 minutes stops its run.
 
 Each tool runs the command you would type, with `--json`, so the agent gets what a
 script gets. Nothing but protocol messages is written to stdout.

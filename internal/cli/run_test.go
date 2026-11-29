@@ -190,6 +190,34 @@ func TestRunNoWaitStopsAfterTheRunIsCreated(t *testing.T) {
 	}
 }
 
+func TestRunSaysTheAgentAnswersTheSupervisorOnlyWithTheRestOfTheSessions(t *testing.T) {
+	f := checkouttest.New(t)
+	srv := newFakeServer(t, taskStory, "queued")
+
+	both := sendTask(t, execx.OS{}, f.Work, serverVars(srv), "--no-wait", "--json", "--qa-by-agent", "--supervisor-by-agent", "fix it")
+	older := sendTask(t, execx.OS{}, f.Work, serverVars(srv), "--no-wait", "--json", "--qa-by-agent", "fix it")
+
+	if both.code != ExitOK || older.code != ExitOK {
+		t.Fatalf("status = %d and %d, stderr = %q %q", both.code, older.code, both.stderr, older.stderr)
+	}
+	if !strings.Contains(srv.bodies[0], `"qa_runner":"agent"`) || !strings.Contains(srv.bodies[0], `"supervisor_runner":"agent"`) {
+		t.Errorf("asked for both, start body = %s", srv.bodies[0])
+	}
+	// What a plugin from before the supervisor was handed over sends.
+	if !strings.Contains(srv.bodies[1], `"qa_runner":"agent"`) || strings.Contains(srv.bodies[1], "supervisor_runner") {
+		t.Errorf("asked for the QA alone, start body = %s", srv.bodies[1])
+	}
+
+	sent := srv.requestCount()
+	alone := sendTask(t, execx.OS{}, f.Work, serverVars(srv), "--no-wait", "--supervisor-by-agent", "fix it")
+	if alone.code != ExitUsage || !strings.Contains(alone.stderr, "--qa-by-agent") {
+		t.Errorf("the supervisor alone: status = %d, stderr = %q", alone.code, alone.stderr)
+	}
+	if srv.requestCount() != sent {
+		t.Errorf("a rejected command line still reached the server: %v", srv.requests)
+	}
+}
+
 func TestDryRunShowsWhatATaskWouldSend(t *testing.T) {
 	f := checkouttest.New(t)
 	checkouttest.Write(t, f.Work, "src/app.txt", []byte("one\nTOP-SECRET-LINE\nthree\n"))

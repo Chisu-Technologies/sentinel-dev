@@ -101,6 +101,13 @@ type Task struct {
 	State string `json:"_state"`
 	PRURL string `json:"_pr_url"`
 	Error string `json:"_error"`
+	// Assignee is worker, for Sentinel, or human, for a person who approves it
+	// in the panel.
+	Assignee string `json:"assignee"`
+	// DependsOn are the ids of the tasks that must be done first.
+	DependsOn []string `json:"depends_on"`
+	// RunID is the run Sentinel started for the task; empty when none.
+	RunID string `json:"_run_id"`
 }
 
 // Blocker says why a plan stopped and waits.
@@ -223,9 +230,20 @@ func (c *Client) Approve(ctx context.Context, p Plan) (Plan, error) {
 	return c.plan(ctx, http.MethodPost, architectPath+"/plans/"+p.ID+"/approve", body)
 }
 
+// ExecuteBy says who answers the sessions of the tasks an Execute starts. The
+// zero value leaves them to Sentinel's own models.
+type ExecuteBy struct {
+	// QAByAgent asks that the caller's agent answers the implementer, the QA and
+	// the reviewers, as qa_by_you does for one task.
+	QAByAgent bool
+	// SupervisorByAgent adds the task supervisor. The server takes it only with
+	// QAByAgent, so without it nothing is sent and the callers refuse it first.
+	SupervisorByAgent bool
+}
+
 // Execute starts the approved plan: the tasks named with ExecuteManual, every
 // task left with ExecuteAuto.
-func (c *Client) Execute(ctx context.Context, p Plan, mode string, taskIDs []string) (Plan, error) {
+func (c *Client) Execute(ctx context.Context, p Plan, mode string, taskIDs []string, by ExecuteBy) (Plan, error) {
 	if !ValidRunID(p.ID) {
 		return Plan{}, errors.New("not a valid plan id")
 	}
@@ -241,6 +259,12 @@ func (c *Client) Execute(ctx context.Context, p Plan, mode string, taskIDs []str
 		taskIDs = []string{}
 	}
 	body := map[string]any{"mode": mode, "task_ids": taskIDs, "expected_state_revision": p.StateRevision}
+	if by.QAByAgent {
+		body["qa_runner"] = "agent"
+		if by.SupervisorByAgent {
+			body["supervisor_runner"] = "agent"
+		}
+	}
 	return c.plan(ctx, http.MethodPost, architectPath+"/plans/"+p.ID+"/execute", body)
 }
 

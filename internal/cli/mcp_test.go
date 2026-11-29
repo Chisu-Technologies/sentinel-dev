@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	"github.com/Chisu-Technologies/sentinel-dev/internal/buildinfo"
+	"github.com/Chisu-Technologies/sentinel-dev/internal/checkout/checkouttest"
+	"github.com/Chisu-Technologies/sentinel-dev/internal/execx"
 	"github.com/Chisu-Technologies/sentinel-dev/internal/execx/execxtest"
 )
 
@@ -21,12 +23,19 @@ import (
 // stdout, or if the key reaches either stream.
 func mcpSession(t *testing.T, vars map[string]string, lines ...string) (map[string]map[string]any, string) {
 	t.Helper()
+	return mcpSessionIn(t, &execxtest.Fake{}, "", vars, lines...)
+}
+
+// mcpSessionIn is mcpSession in a folder, for the tools that read the working tree.
+func mcpSessionIn(t *testing.T, runner execx.Runner, dir string, vars map[string]string, lines ...string) (map[string]map[string]any, string) {
+	t.Helper()
 	var stdout, stderr bytes.Buffer
 	code := Run(context.Background(), []string{"mcp"}, Env{
 		Stdin:  strings.NewReader(strings.Join(lines, "\n") + "\n"),
 		Stdout: &stdout,
 		Stderr: &stderr,
-		Runner: &execxtest.Fake{},
+		Runner: runner,
+		Dir:    dir,
 		Build:  buildinfo.Info{Version: "v0.0.0-test"},
 		Getenv: func(name string) string { return vars[name] },
 	})
@@ -83,7 +92,7 @@ func TestMCPHandshakeListsTheToolsAndAnswersOnlyRequests(t *testing.T) {
 	for _, tool := range answers["2"]["result"].(map[string]any)["tools"].([]any) {
 		names = append(names, tool.(map[string]any)["name"].(string))
 	}
-	want := "sentinel_verify_pull_request sentinel_run_task sentinel_run_status sentinel_list_runs sentinel_list_repos sentinel_brain sentinel_stop_run sentinel_session_open sentinel_session_call"
+	want := "sentinel_verify_pull_request sentinel_run_task sentinel_run_status sentinel_list_runs sentinel_list_repos sentinel_brain sentinel_stop_run sentinel_session_open sentinel_session_call sentinel_plan_status sentinel_plan_run sentinel_waiting_sessions"
 	if strings.Join(names, " ") != want {
 		t.Errorf("tools = %v, want %s", names, want)
 	}
@@ -106,6 +115,36 @@ func TestMCPListRunsRunsTheCommandWithJSON(t *testing.T) {
 	}
 	if got := l.requestList(); len(got) != 1 || !strings.HasPrefix(got[0], "GET /api/runs?") || !strings.Contains(got[0], "limit=2") {
 		t.Errorf("requests = %v", got)
+	}
+}
+
+func TestMCPRunTaskSaysTheAgentAnswersTheSupervisorOnlyWhenTold(t *testing.T) {
+	f := checkouttest.New(t)
+	srv := newFakeServer(t, taskStory, "queued")
+
+	answers, _ := mcpSessionIn(t, execx.OS{}, f.Work, serverVars(srv),
+		call(1, "sentinel_run_task", `{"task":"fix it","qa_by_you":true,"supervisor_by_you":true}`),
+		// What a plugin from before the supervisor was handed over sends.
+		call(2, "sentinel_run_task", `{"task":"fix it","qa_by_you":true}`),
+		call(3, "sentinel_run_task", `{"task":"fix it","supervisor_by_you":true}`),
+	)
+
+	for _, id := range []string{"1", "2"} {
+		if text, isError := toolText(t, answers[id]); isError {
+			t.Fatalf("call %s: unexpected tool error: %s", id, text)
+		}
+	}
+	if text, isError := toolText(t, answers["3"]); !isError || !strings.Contains(text, "supervisor_by_you needs qa_by_you") {
+		t.Errorf("the supervisor alone should be refused, got %q (isError=%v)", text, isError)
+	}
+	if len(srv.bodies) != 2 {
+		t.Fatalf("want the two runs sent, got %d: %v", len(srv.bodies), srv.bodies)
+	}
+	if !strings.Contains(srv.bodies[0], `"qa_runner":"agent"`) || !strings.Contains(srv.bodies[0], `"supervisor_runner":"agent"`) {
+		t.Errorf("told both, start body = %s", srv.bodies[0])
+	}
+	if !strings.Contains(srv.bodies[1], `"qa_runner":"agent"`) || strings.Contains(srv.bodies[1], "supervisor_runner") {
+		t.Errorf("told the QA alone, start body = %s", srv.bodies[1])
 	}
 }
 

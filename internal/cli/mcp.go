@@ -60,6 +60,9 @@ func mcpTools(env Env) []mcp.Tool {
 	qaByYou := map[string]any{"type": "boolean", "description": "True only when you will answer the implementer, the QA and the reviewers yourself, " +
 		"one subagent per session, with sentinel_session_open and sentinel_session_call: your plan pays for them instead of a key. " +
 		"Sentinel waits up to 30 minutes for you, then stops the run."}
+	supervisorByYou := map[string]any{"type": "boolean", "description": "With qa_by_you. True only when you will also answer the task's supervisor: " +
+		"its sessions come under waiting_for_your_agent with the role supervisor, also while another session of yours is being answered, " +
+		"so your subagents must work in the background while you keep checking the run. Left out, Sentinel calls its own model for the supervisor."}
 	sessionID := str("The session id, as sentinel_run_status listed it under waiting_for_your_agent.")
 
 	return []mcp.Tool{
@@ -98,18 +101,23 @@ func mcpTools(env Env) []mcp.Tool {
 			Description: "Send Sentinel a task together with the work in this folder that is not on GitHub yet. Sentinel finishes it in " +
 				"its sandbox, verifies it and opens a pull request. Returns the run id at once.",
 			InputSchema: object(map[string]any{
-				"task":      str("What to do, in one or two sentences."),
-				"base":      base,
-				"qa_by_you": qaByYou,
+				"task":              str("What to do, in one or two sentences."),
+				"base":              base,
+				"qa_by_you":         qaByYou,
+				"supervisor_by_you": supervisorByYou,
 			}, "task"),
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
 				var a struct {
-					Task    string `json:"task"`
-					Base    string `json:"base"`
-					QAByYou bool   `json:"qa_by_you"`
+					Task            string `json:"task"`
+					Base            string `json:"base"`
+					QAByYou         bool   `json:"qa_by_you"`
+					SupervisorByYou bool   `json:"supervisor_by_you"`
 				}
 				if r, ok := mcpArgs(raw, &a); !ok {
 					return r
+				}
+				if a.SupervisorByYou && !a.QAByYou {
+					return mcp.Result{Text: "supervisor_by_you needs qa_by_you: you answer the supervisor only with the rest of the run's sessions", IsError: true}
 				}
 				argv := []string{"run", "--json", "--no-wait"}
 				if a.Base != "" {
@@ -118,6 +126,9 @@ func mcpTools(env Env) []mcp.Tool {
 				if a.QAByYou {
 					argv = append(argv, "--qa-by-agent")
 				}
+				if a.SupervisorByYou {
+					argv = append(argv, "--supervisor-by-agent")
+				}
 				return mcpCommand(ctx, env, append(argv, "--", a.Task))
 			},
 		},
@@ -125,7 +136,8 @@ func mcpTools(env Env) []mcp.Tool {
 			Name:  "sentinel_run_status",
 			Title: "Status of a run",
 			Description: "Where a run is, and once it ends its pull request, verdict, tests and cost. It does not wait. " +
-				"When the run waits for you to answer its implementer, QA or reviewers, waiting_for_your_agent lists those sessions.",
+				"When the run waits for you to answer its supervisor, implementer, QA or reviewers, waiting_for_your_agent lists those sessions. " +
+				"A session that is being answered can make the run open another one, so keep asking while your subagents work.",
 			InputSchema: object(map[string]any{"run_id": runID}, "run_id"),
 			ReadOnly:    true,
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
@@ -210,33 +222,40 @@ func mcpTools(env Env) []mcp.Tool {
 			Name:  "sentinel_session_open",
 			Title: "Open a session of a run",
 			Description: "Take one session a run waits for you to answer, as a subagent of your own. Returns your token, " +
-				"the instructions to follow and the only tools you may call, with sentinel_session_call. A session has one subagent.",
+				"the instructions to follow and the only tools you may call, with sentinel_session_call. A session has one subagent. " +
+				"Long instructions come in parts: when the answer says instructions_parts is more than 1, call again with " +
+				"part 2, then 3, to the last one, before you do anything else.",
 			InputSchema: object(map[string]any{
 				"session_id": sessionID,
 				"model":      str("The model you are, as your agent names it. The receipt shows it as declared."),
+				"part":       map[string]any{"type": "integer", "minimum": 1, "description": "To read a later part of the instructions of the session you opened: its number."},
 			}, "session_id", "model"),
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
 				var a struct {
 					SessionID string `json:"session_id"`
 					Model     string `json:"model"`
+					Part      int    `json:"part"`
 				}
 				if r, ok := mcpArgs(raw, &a); !ok {
 					return r
 				}
-				return mcpSessionOpen(ctx, env, a.SessionID, a.Model)
+				return mcpSessionOpen(ctx, env, a.SessionID, a.Model, a.Part)
 			},
 		},
 		{
 			Name:  "sentinel_session_call",
 			Title: "Call a tool of your session",
 			Description: "Call one tool of the session you opened. Sentinel runs it in its sandbox and returns what it gave. " +
-				"When it says running, call again with the same call number and no tool. After submit_verdict the session ends.",
+				"When it says running, call again with the same call number and no tool. A long answer comes in parts: when it " +
+				"says result_parts is more than 1, call again with the same call number, no tool, and part 2, then 3, to the " +
+				"last one. After submit_verdict the session ends.",
 			InputSchema: object(map[string]any{
 				"session_id": sessionID,
 				"token":      str("The token sentinel_session_open gave you."),
 				"tool":       str("The tool to call, one of the session's tools."),
 				"input":      map[string]any{"type": "object", "description": "The tool's arguments, as its schema asks."},
-				"call":       map[string]any{"type": "integer", "minimum": 1, "description": "To keep waiting for a call that said running: its number."},
+				"call":       map[string]any{"type": "integer", "minimum": 1, "description": "To keep waiting for a call that said running, or to read a later part of its answer: its number."},
+				"part":       map[string]any{"type": "integer", "minimum": 1, "description": "To read a later part of the answer to a call: the part's number, with the call's number and no tool."},
 			}, "session_id", "token"),
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
 				var a struct {
@@ -245,11 +264,29 @@ func mcpTools(env Env) []mcp.Tool {
 					Tool      string         `json:"tool"`
 					Input     map[string]any `json:"input"`
 					Call      int            `json:"call"`
+					Part      int            `json:"part"`
 				}
 				if r, ok := mcpArgs(raw, &a); !ok {
 					return r
 				}
-				return mcpSessionCall(ctx, env, a.SessionID, a.Token, a.Tool, a.Input, a.Call)
+				return mcpSessionCall(ctx, env, a.SessionID, a.Token, a.Tool, a.Input, a.Call, a.Part)
+			},
+		},
+		mcpPlanStatusTool(env, object, str),
+		mcpPlanRunTool(env, object, str),
+		{
+			Name:  "sentinel_waiting_sessions",
+			Title: "List the sessions that wait for you",
+			Description: "Every session on this Sentinel that waits for your agent to answer, whoever started the work, " +
+				"the panel included. Each one is taken with sentinel_session_open.",
+			InputSchema: object(map[string]any{}),
+			ReadOnly:    true,
+			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
+				var a struct{}
+				if r, ok := mcpArgs(raw, &a); !ok {
+					return r
+				}
+				return mcpWaitingSessions(ctx, env)
 			},
 		},
 	}

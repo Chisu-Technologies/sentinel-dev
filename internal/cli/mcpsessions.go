@@ -2,7 +2,12 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Chisu-Technologies/sentinel-dev/internal/mcp"
 	"github.com/Chisu-Technologies/sentinel-dev/internal/server"
@@ -14,7 +19,111 @@ import (
 // on its own; this only adds them up. A variable so tests can shorten it.
 var sessionCallWait = 4 * time.Minute
 
-func mcpSessionOpen(ctx context.Context, env Env, id, model string) mcp.Result {
+// sessionPartBytes bounds the text one answer of a session tool carries.
+//
+// A coding agent keeps a tool's answer in view only up to a size. Past it the
+// agent's program saves the answer to a file and shows the first lines:
+// Claude Code answered "Output too large (58.9KB). Full output saved to: ...
+// Preview (first 2KB)" to the implementer of a real task, whose instructions
+// were 46 KB. A subagent that has only the two session tools cannot read that
+// file: it saw 2 KB of its instructions and reported itself blocked. So a long
+// answer is handed over in parts, each asked for with "part". A variable so
+// tests can shorten it.
+var sessionPartBytes = 16000
+
+// partStoreKeep is how many long answers this process remembers the parts of.
+const partStoreKeep = 64
+
+// partStore holds the parts of the long answers already handed over in part,
+// for the life of this process. An opened session cannot be opened again, so
+// its later parts can only come from here.
+type partStore struct {
+	mu    sync.Mutex
+	order []string
+	parts map[string][]string
+}
+
+var sessionParts = &partStore{parts: map[string][]string{}}
+
+func (s *partStore) put(key string, parts []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, known := s.parts[key]; !known {
+		s.order = append(s.order, key)
+	}
+	s.parts[key] = parts
+	for len(s.order) > partStoreKeep {
+		delete(s.parts, s.order[0])
+		s.order = s.order[1:]
+	}
+}
+
+func (s *partStore) get(key string, part int) (text string, of int, ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	parts := s.parts[key]
+	if part < 1 || part > len(parts) {
+		return "", len(parts), false
+	}
+	return parts[part-1], len(parts), true
+}
+
+// splitParts cuts text into parts of at most max bytes: at the end of a line
+// where one is near, and never inside a character.
+func splitParts(text string, max int) []string {
+	var parts []string
+	for len(text) > max {
+		cut := max
+		for cut > 0 && !utf8.RuneStart(text[cut]) {
+			cut--
+		}
+		if line := strings.LastIndexByte(text[:cut], '\n'); line >= max/2 {
+			cut = line + 1
+		}
+		parts = append(parts, text[:cut])
+		text = text[cut:]
+	}
+	return append(parts, text)
+}
+
+func noSuchPart(what string, part, of int) mcp.Result {
+	if of == 0 {
+		return mcp.Result{Text: "there are no parts of " + what + " here: ask for it without \"part\" first", IsError: true}
+	}
+	return mcp.Result{Text: fmt.Sprintf("%s has %d parts; part %d is not one of them", what, of, part), IsError: true}
+}
+
+// openedPart is one part of a session's instructions. The token and the tools
+// go with the first part only.
+type openedPart struct {
+	Token        string            `json:"token,omitempty"`
+	Role         string            `json:"role,omitempty"`
+	RunID        string            `json:"run_id,omitempty"`
+	Instructions string            `json:"instructions"`
+	Part         int               `json:"instructions_part"`
+	Parts        int               `json:"instructions_parts"`
+	Next         string            `json:"next,omitempty"`
+	Tools        []json.RawMessage `json:"tools,omitempty"`
+}
+
+func nextInstructions(part, of int) string {
+	if part >= of {
+		return ""
+	}
+	return fmt.Sprintf("This is part %d of %d of your instructions. Before you do anything else, call "+
+		"sentinel_session_open again with the same session_id and model and \"part\": %d, and go on to part %d: "+
+		"you need all of them.", part, of, part+1, of)
+}
+
+func mcpSessionOpen(ctx context.Context, env Env, id, model string, part int) mcp.Result {
+	key := "open:" + id
+	if part > 1 {
+		text, of, ok := sessionParts.get(key, part)
+		if !ok {
+			return noSuchPart("these instructions", part, of)
+		}
+		return mcpJSON(openedPart{Instructions: text, Part: part, Parts: of, Next: nextInstructions(part, of)})
+	}
 	client, failed := mcpClient(env)
 	if failed != nil {
 		return *failed
@@ -23,10 +132,69 @@ func mcpSessionOpen(ctx context.Context, env Env, id, model string) mcp.Result {
 	if err != nil {
 		return mcp.Result{Text: err.Error(), IsError: true}
 	}
-	return mcpJSON(opened)
+	parts := splitParts(opened.Instructions, sessionPartBytes)
+	if len(parts) == 1 {
+		return mcpJSON(opened)
+	}
+	sessionParts.put(key, parts)
+	return mcpJSON(openedPart{
+		Token: opened.Token, Role: opened.Role, RunID: opened.RunID,
+		Instructions: parts[0], Part: 1, Parts: len(parts), Next: nextInstructions(1, len(parts)),
+		Tools: opened.Tools,
+	})
 }
 
-func mcpSessionCall(ctx context.Context, env Env, id, token, tool string, input map[string]any, call int) mcp.Result {
+// calledPart is one part of a tool's long answer, as text.
+type calledPart struct {
+	Status string `json:"status"`
+	Call   int    `json:"call"`
+	Result string `json:"result"`
+	Part   int    `json:"result_part"`
+	Parts  int    `json:"result_parts"`
+	Next   string `json:"next,omitempty"`
+}
+
+func nextResult(call, part, of int) string {
+	if part >= of {
+		return ""
+	}
+	return fmt.Sprintf("This is part %d of %d of the answer. Call sentinel_session_call again with the same "+
+		"session_id and token, no tool, \"call\": %d and \"part\": %d, and go on to part %d.", part, of, call, part+1, of)
+}
+
+// resultText is what a tool answered, as the text to read: the content of its
+// messages when that is what the answer holds, the answer as it came otherwise.
+func resultText(raw json.RawMessage) string {
+	var shaped struct {
+		Messages []struct {
+			Content json.RawMessage `json:"content"`
+		} `json:"messages"`
+	}
+	if json.Unmarshal(raw, &shaped) != nil || len(shaped.Messages) == 0 {
+		return string(raw)
+	}
+	texts := make([]string, 0, len(shaped.Messages))
+	for _, message := range shaped.Messages {
+		var text string
+		if json.Unmarshal(message.Content, &text) != nil {
+			return string(raw)
+		}
+		texts = append(texts, text)
+	}
+	return strings.Join(texts, "\n\n")
+}
+
+func mcpSessionCall(ctx context.Context, env Env, id, token, tool string, input map[string]any, call, part int) mcp.Result {
+	if part > 1 {
+		if tool != "" || call == 0 {
+			return mcp.Result{Text: "a part is asked for with the number of its call and no tool", IsError: true}
+		}
+		text, of, ok := sessionParts.get(fmt.Sprintf("call:%s:%d", id, call), part)
+		if !ok {
+			return noSuchPart("the answer to that call", part, of)
+		}
+		return mcpJSON(calledPart{Status: "answered", Call: call, Result: text, Part: part, Parts: of, Next: nextResult(call, part, of)})
+	}
 	if (tool == "") == (call == 0) {
 		return mcp.Result{Text: "give either the tool to call, or the number of a call that said running", IsError: true}
 	}
@@ -48,5 +216,46 @@ func mcpSessionCall(ctx context.Context, env Env, id, token, tool string, input 
 	if err != nil {
 		return mcp.Result{Text: err.Error(), IsError: true}
 	}
-	return mcpJSON(answer)
+	if len(answer.Result) <= sessionPartBytes {
+		return mcpJSON(answer)
+	}
+	parts := splitParts(resultText(answer.Result), sessionPartBytes)
+	if len(parts) == 1 {
+		return mcpJSON(answer)
+	}
+	sessionParts.put(fmt.Sprintf("call:%s:%d", id, answer.Call), parts)
+	return mcpJSON(calledPart{
+		Status: answer.Status, Call: answer.Call, Result: parts[0],
+		Part: 1, Parts: len(parts), Next: nextResult(answer.Call, 1, len(parts)),
+	})
+}
+
+// mcpWaitingSessions lists every session that waits for the agent, not only those
+// of a run it started: what the panel starts has no run id the agent knows. The list
+// is always present, so that "nothing waits" is an answer and not a missing field.
+func mcpWaitingSessions(ctx context.Context, env Env) mcp.Result {
+	client, failed := mcpClient(env)
+	if failed != nil {
+		return *failed
+	}
+	sessions, err := client.AgentSessions(ctx, "")
+	if err != nil {
+		return mcp.Result{Text: err.Error(), IsError: true}
+	}
+	type waiting struct {
+		ID    string `json:"id"`
+		RunID string `json:"run_id"`
+		Role  string `json:"role"`
+	}
+	out := struct {
+		Waiting []waiting `json:"waiting_for_your_agent"`
+	}{Waiting: make([]waiting, 0, len(sessions))}
+	for _, s := range sessions {
+		out.Waiting = append(out.Waiting, waiting{
+			ID:    client.Clean(s.ID, 128),
+			RunID: client.Clean(s.RunID, 128),
+			Role:  client.Clean(s.Role, 64),
+		})
+	}
+	return mcpJSON(out)
 }

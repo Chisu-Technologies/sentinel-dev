@@ -7,6 +7,91 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-29
+
+### Added
+
+- `sentinel attend` answers every session that waits for your agent with your own
+  coding agent, in a terminal of its own, with no chat open: Claude Code (the default),
+  Codex through its app-server, or with `--agent` one of the agents that speak the
+  Agent Client Protocol (Copilot, Cursor, OpenCode, Grok, Qwen Code and others). The
+  agent runs without a terminal on your plan, with Sentinel's MCP server and the
+  plugin's instructions for the session's role, and its own configuration is not
+  changed. It continues an agent that stopped before its session's
+  end, leaves a session after three stops, and waits for your plan's limit to reset.
+- An agent can attend Sentinel and answer the work its panel starts, not only the runs
+  it sent: the MCP tool `sentinel_waiting_sessions`, which lists every session that
+  waits for the agent, and the plugin skill `attend`. It needs the option "Your coding
+  agent answers" turned on in the panel's Settings.
+- The tasks of a plan of the Architect can be run with your agent's own subagents:
+  the MCP tools `sentinel_plan_status` and `sentinel_plan_run` (with `qa_by_you` and
+  `supervisor_by_you`) and the plugin skill `plan`. A task assigned to a person stays
+  for the person to approve in the panel. A Sentinel older than this refuses the
+  request.
+
+### Changed
+
+- The server that `sentinel up` runs is Sentinel fb9d30a7.
+- A run your agent answers (`qa_by_you`, `--qa-by-agent`) can have its task's
+  supervisor answered by your agent too: `supervisor_by_you` on `sentinel_run_task`,
+  `--supervisor-by-agent` on `sentinel run`, and the new subagent
+  `sentinel-supervisor`. Until now Sentinel called its own model for the supervisor
+  in those runs. The plugin asks for it, starts its subagents in the background and
+  keeps checking the run, because a session can consult the supervisor while it is
+  being answered. An agent that does not ask for it, such as an older plugin, keeps
+  Sentinel's model for the supervisor; so does an older Sentinel.
+- A task that stopped after its QA approved the change continues after that QA when
+  it is resumed, instead of running the QA again. It does so only for the change QA
+  approved, on the commit it started from.
+- On a small screen the bar at the bottom has a tab for the runs.
+- A change QA approved is reviewed by one adversarial QA. The pairs of reviewers it
+  replaced are gone, and with them the choice of a second reviewer's model in
+  Settings.
+- A task of a plan that fails, or that waits for your answer, stops only the tasks
+  that depend on it; the rest of the plan runs. The plan stops when nothing else can
+  move, and your retry, or the task's return to the backlog, starts it again. A
+  failure of the credentials or of a policy still stops the whole plan.
+- The QA runs the tests it writes in any language. In Rust, Java, PHP, Ruby, .NET,
+  Elixir, Swift, Dart, or with a test command in `.sentinel.yaml`, the project's
+  whole suite ran in their place and none of the QA's files did; the QA now names
+  the command that runs them and where each file goes, beside the project's.
+- A run that has written nothing in its log for 30 minutes says for how long, on its
+  page, instead of showing the last thing it was doing.
+
+### Fixed
+
+- A session whose instructions, or a tool's answer, are long reaches your agent whole.
+  `sentinel_session_open` and `sentinel_session_call` hand a long answer over in parts,
+  which your agent asks for with `part`. Claude Code saves a large tool answer to a
+  file and shows its first 2 KB; a subagent of the plugin has only those two tools and
+  could not read the rest, so it worked from a fragment of its instructions or
+  reported itself blocked.
+- In a Node repository whose `test` script is not a test runner (a chain of
+  validators, a linter), the tests QA writes of its own are run, with `node --test`
+  after the project's install. They were handed to that script, which ignored them,
+  and the run said they had passed.
+- The tests QA writes are shown in the pull request in any language, with the output
+  of running them. Only Python files were shown.
+- The search the agents locate code with understands the regular expressions and
+  globs it is described with. It answered "no matches" to `(a|b)`, to `a+` and to a
+  glob such as `*.{js,ts}` over files that matched, and it searched `.git/`.
+- A paused task of a plan, answered from its run's page, is answered through its
+  plan. The answer started a run the plan did not follow: its work could be merged
+  while the plan still showed the task stopped. `sentinel resume` of a run a plan
+  started now says to answer it from the plan.
+- A stopped task that names another task, such as `task-63`, shows the name whole.
+  It was shown as `ta[REDACTED]`.
+- `sentinel login --chatgpt` signs in and the server keeps the sign-in. It answered
+  401 to the command, so the panel went on offering "Continue with ChatGPT".
+- A ChatGPT plan lists its models and a task can use them. The server read the plan's
+  list in another shape and left the plan with no model to choose, and it did not
+  record that those models call tools, so every request of a task was refused.
+- A request the plan refuses because it is overloaded is asked again. The task stopped
+  on an unknown inference cost, with a provider that charges nothing.
+- A task that stops because no model of the provider in use can take a request says
+  so, and says to refresh the provider's models or choose another. It stopped on an
+  unknown inference cost.
+
 ## [0.13.0] - 2026-11-26
 
 ### Added

@@ -183,7 +183,7 @@ func (s *session) decide(ctx context.Context, plan server.Plan) (server.Plan, bo
 		if err != nil {
 			return plan, false, err
 		}
-		next, err = s.client.Execute(ctx, next, server.ExecuteManual, []string{task.ID})
+		next, err = s.client.Execute(ctx, next, server.ExecuteManual, []string{task.ID}, server.ExecuteBy{})
 		return next, err == nil, err
 	}
 	for {
@@ -215,7 +215,7 @@ func (s *session) run(ctx context.Context, plan server.Plan) (server.Plan, bool,
 			return plan, false, nil // already running every task
 		}
 		fmt.Fprintln(s.env.Stdout, "Running every task that is left.")
-		next, err := s.client.Execute(ctx, plan, server.ExecuteAuto, nil)
+		next, err := s.client.Execute(ctx, plan, server.ExecuteAuto, nil, server.ExecuteBy{})
 		if err == nil {
 			s.auto = plan.ID
 		}
@@ -229,7 +229,7 @@ func (s *session) run(ctx context.Context, plan server.Plan) (server.Plan, bool,
 		if err != nil || !yes {
 			return plan, !yes && err == nil, err
 		}
-		next, err := s.client.Execute(ctx, plan, server.ExecuteManual, []string{task.ID})
+		next, err := s.client.Execute(ctx, plan, server.ExecuteManual, []string{task.ID}, server.ExecuteBy{})
 		return next, err == nil, err
 	}
 	for {

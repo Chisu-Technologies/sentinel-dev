@@ -98,3 +98,36 @@ func TestACallStillRunningAfterTheWaitSaysSo(t *testing.T) {
 		t.Errorf("the wait should be bounded")
 	}
 }
+
+func TestWaitingSessionsListsEverySessionWhoeverStartedTheWork(t *testing.T) {
+	a := newArchitect(t, map[string][]string{
+		"GET /api/org/agent-sessions": {`{"sessions":[{"id":"S1","run_id":"R1","story_id":"T1","role":"implementer"},{"id":"S2","run_id":"R7","story_id":"T9","role":"supervisor"}]}`},
+	})
+	answers, _ := mcpSession(t, planVars(a), call(1, "sentinel_waiting_sessions", `{}`))
+	text, isError := toolText(t, answers["1"])
+	if isError {
+		t.Fatalf("unexpected tool error: %s", text)
+	}
+	t.Logf("sentinel_waiting_sessions returned:\n%s", text)
+	var got struct {
+		Waiting []map[string]string `json:"waiting_for_your_agent"`
+	}
+	if err := json.Unmarshal([]byte(text), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Waiting) != 2 || got.Waiting[0]["id"] != "S1" || got.Waiting[1]["run_id"] != "R7" || got.Waiting[1]["role"] != "supervisor" {
+		t.Errorf("waiting = %v, want both sessions with id, run_id and role", got.Waiting)
+	}
+}
+
+func TestWaitingSessionsSaysEmptyListWhenNothingWaits(t *testing.T) {
+	a := newArchitect(t, map[string][]string{"GET /api/org/agent-sessions": {`{"sessions":[]}`}})
+	answers, _ := mcpSession(t, planVars(a), call(1, "sentinel_waiting_sessions", `{}`))
+	text, isError := toolText(t, answers["1"])
+	if isError {
+		t.Fatalf("unexpected tool error: %s", text)
+	}
+	if !strings.Contains(text, `"waiting_for_your_agent": []`) {
+		t.Errorf("want an empty list that is present, got %s", text)
+	}
+}
