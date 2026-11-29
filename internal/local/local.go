@@ -217,6 +217,9 @@ func (i *Install) Up(ctx context.Context, email string, signIn bool) (Result, er
 	if _, err := i.run(ctx, "downloading the images", i.compose("pull", "--quiet")); err != nil {
 		return result, err
 	}
+	if err := i.pullBrowserImage(ctx); err != nil {
+		return result, err
+	}
 	if err := i.checkSandboxRuntime(ctx); err != nil {
 		return result, fmt.Errorf("checking the runtime of the agent's containers: %w", err)
 	}

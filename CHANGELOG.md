@@ -7,6 +7,12 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+### Fixed
+
+- `sentinel up` will download the browser the QA opens your app in, when the bundle
+  pins one. The worker starts it, not Compose, so `compose pull` left it out and the
+  first task that needs a browser would have downloaded it in the middle of its run.
+
 ## [0.15.0] - 2026-11-29
 
 ### Added
