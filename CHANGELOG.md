@@ -44,6 +44,16 @@ Notable changes are listed here, following
 - A change QA approved is reviewed by one adversarial QA. The pairs of reviewers it
   replaced are gone, and with them the choice of a second reviewer's model in
   Settings.
+- A task of a plan that fails, or that waits for your answer, stops only the tasks
+  that depend on it; the rest of the plan runs. The plan stops when nothing else can
+  move, and your retry, or the task's return to the backlog, starts it again. A
+  failure of the credentials or of a policy still stops the whole plan.
+- The QA runs the tests it writes in any language. In Rust, Java, PHP, Ruby, .NET,
+  Elixir, Swift, Dart, or with a test command in `.sentinel.yaml`, the project's
+  whole suite ran in their place and none of the QA's files did; the QA now names
+  the command that runs them and where each file goes, beside the project's.
+- A run that has written nothing in its log for 30 minutes says for how long, on its
+  page, instead of showing the last thing it was doing.
 
 ### Fixed
 
@@ -62,6 +72,10 @@ Notable changes are listed here, following
 - The search the agents locate code with understands the regular expressions and
   globs it is described with. It answered "no matches" to `(a|b)`, to `a+` and to a
   glob such as `*.{js,ts}` over files that matched, and it searched `.git/`.
+- A paused task of a plan, answered from its run's page, is answered through its
+  plan. The answer started a run the plan did not follow: its work could be merged
+  while the plan still showed the task stopped. `sentinel resume` of a run a plan
+  started now says to answer it from the plan.
 - A stopped task that names another task, such as `task-63`, shows the name whole.
   It was shown as `ta[REDACTED]`.
 - `sentinel login --chatgpt` signs in and the server keeps the sign-in. It answered
