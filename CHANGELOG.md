@@ -7,15 +7,42 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-29
+
+### Added
+
+- A question that pauses a task can come with two to four answers, the recommended one
+  first, that you pick with a click on the task's or the run's page. You can still
+  write your own, and nothing resumes until you press the button. The question starts
+  with what it asks.
+- A task that stops because your ChatGPT plan reached its usage limit goes on by itself
+  from its saved work: after half an hour, then after 1, 2, 4 and 8 hours, up to five
+  times. Its run's page says until when it waits. After the fifth, you resume it.
+- "Fix failing checks by itself", in Settings: when a check of a pull request Sentinel
+  opened fails, Sentinel corrects it on the same branch, at most twice for each pull
+  request, and then waits for you. It starts off.
+
 ### Changed
 
-- The instructions of the plugin's subagents and skills will live once, inside the
-  `sentinel` binary, and the plugin's files will be short stubs that fetch them when
-  they start, through the new read-only MCP tool `sentinel_instructions` (`kind`,
-  `name`, and `part` for long text). The plugin updates apart from the binary, so an
-  old plugin no longer runs a newer Sentinel with stale instructions. An installed
-  plugin from before keeps its full text and works as it did; a new plugin with an
-  older `sentinel` says that `sentinel update` fixes it.
+- The instructions of the plugin's subagents and skills live once, inside the
+  `sentinel` binary, and the plugin's files are short stubs that fetch them when they
+  start, through the new read-only MCP tool `sentinel_instructions` (`kind`, `name`,
+  and `part` for long text). The plugin updates apart from the binary, so an old plugin
+  no longer runs a newer Sentinel with stale instructions. An installed plugin from
+  before keeps its full text and works as it did; a new plugin with an older
+  `sentinel` says that `sentinel update` fixes it.
+- When a task stops, its supervisor is told how its last step stopped, as one of a
+  short fixed list, and the end of what that step wrote, so its account of the stop is
+  about what happened.
+- A lesson can only be one of Sentinel's fixed texts, so nothing written in a pull
+  request, a diff or a comment becomes one, and at most 60 are listed or reach an
+  agent.
+- The server that `sentinel up` runs is Sentinel 0cf9a7f5.
+
+### Fixed
+
+- A plan that stopped on a failed task before 0.14.0 lets the tasks that do not depend
+  on it go on from its next failure, as plans started since then do.
 
 ## [0.14.0] - 2026-11-29
 
