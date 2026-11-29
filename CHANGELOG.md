@@ -9,6 +9,10 @@ Notable changes are listed here, following
 
 ### Added
 
+- An agent can attend Sentinel and answer the work its panel starts, not only the runs
+  it sent: the MCP tool `sentinel_waiting_sessions`, which lists every session that
+  waits for the agent, and the plugin skill `attend`. It needs the option "Your coding
+  agent answers" turned on in the panel's Settings.
 - The tasks of a plan of the Architect can be run with your agent's own subagents:
   the MCP tools `sentinel_plan_status` and `sentinel_plan_run` (with `qa_by_you` and
   `supervisor_by_you`) and the plugin skill `plan`. A task assigned to a person stays

@@ -266,6 +266,21 @@ func mcpTools(env Env) []mcp.Tool {
 		},
 		mcpPlanStatusTool(env, object, str),
 		mcpPlanRunTool(env, object, str),
+		{
+			Name:  "sentinel_waiting_sessions",
+			Title: "List the sessions that wait for you",
+			Description: "Every session on this Sentinel that waits for your agent to answer, whoever started the work, " +
+				"the panel included. Each one is taken with sentinel_session_open.",
+			InputSchema: object(map[string]any{}),
+			ReadOnly:    true,
+			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
+				var a struct{}
+				if r, ok := mcpArgs(raw, &a); !ok {
+					return r
+				}
+				return mcpWaitingSessions(ctx, env)
+			},
+		},
 	}
 }
 

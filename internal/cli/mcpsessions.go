@@ -50,3 +50,33 @@ func mcpSessionCall(ctx context.Context, env Env, id, token, tool string, input 
 	}
 	return mcpJSON(answer)
 }
+
+// mcpWaitingSessions lists every session that waits for the agent, not only those
+// of a run it started: what the panel starts has no run id the agent knows. The list
+// is always present, so that "nothing waits" is an answer and not a missing field.
+func mcpWaitingSessions(ctx context.Context, env Env) mcp.Result {
+	client, failed := mcpClient(env)
+	if failed != nil {
+		return *failed
+	}
+	sessions, err := client.AgentSessions(ctx, "")
+	if err != nil {
+		return mcp.Result{Text: err.Error(), IsError: true}
+	}
+	type waiting struct {
+		ID    string `json:"id"`
+		RunID string `json:"run_id"`
+		Role  string `json:"role"`
+	}
+	out := struct {
+		Waiting []waiting `json:"waiting_for_your_agent"`
+	}{Waiting: make([]waiting, 0, len(sessions))}
+	for _, s := range sessions {
+		out.Waiting = append(out.Waiting, waiting{
+			ID:    client.Clean(s.ID, 128),
+			RunID: client.Clean(s.RunID, 128),
+			Role:  client.Clean(s.Role, 64),
+		})
+	}
+	return mcpJSON(out)
+}

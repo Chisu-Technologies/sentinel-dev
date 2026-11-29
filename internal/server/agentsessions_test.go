@@ -88,3 +88,28 @@ func TestAServerWithoutAgentSessionsListsNone(t *testing.T) {
 		t.Errorf("a hosted or older server has no mailbox: want no sessions and no error, got %v, %v", sessions, err)
 	}
 }
+
+func TestAllWaitingSessionsAreListedWithoutARunIDAndOneRunWithIt(t *testing.T) {
+	var queries []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		queries = append(queries, r.URL.RawQuery)
+		io.WriteString(w, `{"sessions":[{"id":"S1","run_id":"R1","story_id":"T1","role":"qa"},{"id":"S2","run_id":"R2","story_id":"T2","role":"implementer"}]}`)
+	}))
+	defer srv.Close()
+	client := newClient(t, srv.URL)
+
+	all, err := client.AgentSessions(context.Background(), "")
+	if err != nil || len(all) != 2 || all[1].RunID != "R2" {
+		t.Fatalf("the empty run id lists every waiting session: got %v, %v", all, err)
+	}
+	if _, err := client.AgentSessions(context.Background(), "R1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.AgentSessions(context.Background(), "not a run id!"); err == nil {
+		t.Error("an id that is not a run id is still refused")
+	}
+
+	if len(queries) != 2 || queries[0] != "" || queries[1] != "run_id=R1" {
+		t.Errorf("queries = %q, want no run_id for the empty id and run_id=R1 for a run", queries)
+	}
+}

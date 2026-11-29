@@ -236,9 +236,9 @@ claude mcp add --transport stdio sentinel -- sentinel mcp
 
 Or install the Sentinel plugin, which brings the same server and teaches Claude Code
 when to use it: `/sentinel:verify` sends the change you made, `/sentinel:verify-pr`
-checks a pull request, `/sentinel:plan` runs the tasks of a plan of the Architect and
-`/sentinel:runs` shows the latest runs. Claude Code also
-uses them on its own when a change is ready.
+checks a pull request, `/sentinel:plan` runs the tasks of a plan of the Architect,
+`/sentinel:attend` answers what you start from the panel and `/sentinel:runs` shows
+the latest runs. Claude Code also uses them on its own when a change is ready.
 
 ```bash
 claude plugin marketplace add Chisu-Technologies/sentinel-dev
@@ -279,6 +279,7 @@ argument `mcp`. The server it reaches is the one of `sentinel login`, or
 | `sentinel_stop_run` | Stop one run that has not ended. |
 | `sentinel_session_open` | Take one supervisor, implementer, QA or adversarial QA session a run waits for your agent to answer: the token, the instructions and the only tools the subagent may call. |
 | `sentinel_session_call` | Call one tool of that session; Sentinel runs it in its sandbox. |
+| `sentinel_waiting_sessions` | Every session on this Sentinel that waits for the agent to answer, whoever started the work, the panel included; each is taken with `sentinel_session_open`. Read-only. |
 
 With `qa_by_you: true` (`--qa-by-agent` on `sentinel verify` and `sentinel run`), the
 agent that sends a run answers its QA and its adversarial QA, and makes the fixes they
@@ -309,6 +310,13 @@ The tasks of a plan of the Architect can be answered the same way with
 assigned to a person is approved by the person in the panel, never by the agent. A
 Sentinel older than this refuses the request instead of running the task with its own
 models.
+
+With the option "Your coding agent answers" turned on in the panel's Settings, under
+Model access, what the panel starts (a run, or a task of a plan from the board) waits
+for the agent instead of calling a model. The agent does not know those run ids, so
+`sentinel_waiting_sessions` lists every waiting session and `/sentinel:attend` answers
+them with subagents until you tell it to stop. A session that no subagent takes within
+30 minutes stops its run.
 
 Each tool runs the command you would type, with `--json`, so the agent gets what a
 script gets. Nothing but protocol messages is written to stdout.
