@@ -7,6 +7,8 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-29
+
 ### Added
 
 - `sentinel attend` answers every session that waits for your agent with your own
@@ -29,6 +31,7 @@ Notable changes are listed here, following
 
 ### Changed
 
+- The server that `sentinel up` runs is Sentinel fb9d30a7.
 - A run your agent answers (`qa_by_you`, `--qa-by-agent`) can have its task's
   supervisor answered by your agent too: `supervisor_by_you` on `sentinel_run_task`,
   `--supervisor-by-agent` on `sentinel run`, and the new subagent
