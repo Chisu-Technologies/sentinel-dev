@@ -1,0 +1,177 @@
+package cli
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/Chisu-Technologies/sentinel-dev/internal/server"
+)
+
+// maxStubBytes bounds a plugin file that only asks this binary for its text:
+// past it, the text is being kept in the plugin again, where it goes stale.
+const maxStubBytes = 1200
+
+func pluginFiles(t *testing.T, pattern string) []string {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join("..", "..", "plugin", pattern))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("plugin files %s: %v %v", pattern, files, err)
+	}
+	return files
+}
+
+func asked(t *testing.T, path string) (kind, name string, stub string) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stub = strings.ReplaceAll(string(data), "\r\n", "\n")
+	if len(stub) > maxStubBytes {
+		t.Errorf("%s is %d bytes: a stub asks sentinel_instructions for the text, it does not carry it", path, len(stub))
+	}
+	m := regexp.MustCompile("`kind` `(role|skill)` and `name` `([a-z-]+)`").FindStringSubmatch(strings.Join(strings.Fields(stub), " "))
+	if m == nil {
+		t.Fatalf("%s does not ask sentinel_instructions for a kind and a name", path)
+	}
+	return m[1], m[2], stub
+}
+
+func TestPluginAgentsAreStubsForTheRolesBuiltIntoTheCommand(t *testing.T) {
+	files := pluginFiles(t, "agents/*.md")
+	if len(files) != 5 {
+		t.Fatalf("plugin agents: %v", files)
+	}
+	for _, path := range files {
+		kind, name, stub := asked(t, path)
+		if kind != "role" || name != strings.TrimSuffix(filepath.Base(path), ".md") {
+			t.Errorf("%s asks for %s %q", path, kind, name)
+		}
+		if _, err := instructionText(kind, name); err != nil {
+			t.Errorf("%s: %v", path, err)
+		}
+		for _, tool := range []string{"mcp__plugin_sentinel_sentinel__sentinel_instructions", "mcp__sentinel__sentinel_instructions"} {
+			if !strings.Contains(stub, "  - "+tool+"\n") {
+				t.Errorf("%s does not list %s in its tools", path, tool)
+			}
+		}
+		if !strings.Contains(stub, "sentinel update") {
+			t.Errorf("%s does not say what an older sentinel needs", path)
+		}
+	}
+}
+
+func TestPluginSkillsAreStubsForTheSkillsBuiltIntoTheCommand(t *testing.T) {
+	files := pluginFiles(t, "skills/*/SKILL.md")
+	if len(files) != 5 {
+		t.Fatalf("plugin skills: %v", files)
+	}
+	for _, path := range files {
+		kind, name, stub := asked(t, path)
+		if kind != "skill" || name != filepath.Base(filepath.Dir(path)) {
+			t.Errorf("%s asks for %s %q", path, kind, name)
+		}
+		if _, err := instructionText(kind, name); err != nil {
+			t.Errorf("%s: %v", path, err)
+		}
+		if !strings.Contains(stub, "sentinel update") {
+			t.Errorf("%s does not say what an older sentinel needs", path)
+		}
+	}
+}
+
+func instructionsCall(t *testing.T, args string) (string, bool) {
+	t.Helper()
+	answers, _ := mcpSession(t, nil, call(1, "sentinel_instructions", args))
+	return toolText(t, answers["1"])
+}
+
+func TestSentinelInstructionsServesEveryRoleAndSkillAsBuilt(t *testing.T) {
+	for kind, names := range map[string][]string{
+		"role":  instructionNames(attendRoles, "roles"),
+		"skill": instructionNames(instructionSkills, "skills"),
+	} {
+		if len(names) != 5 {
+			t.Fatalf("%ss built in: %v", kind, names)
+		}
+		for _, name := range names {
+			want, err := instructionText(kind, name)
+			if err != nil || want == "" || strings.HasPrefix(want, "---") {
+				t.Fatalf("%s %s: %q %v", kind, name, want, err)
+			}
+			var got instructionsAnswer
+			var sb strings.Builder
+			for part := 1; part == 1 || part <= got.Parts; part++ {
+				text, isError := instructionsCall(t, `{"kind":"`+kind+`","name":"`+name+`","part":`+string(rune('0'+part))+`}`)
+				if isError {
+					t.Fatalf("%s %s part %d: %s", kind, name, part, text)
+				}
+				got = instructionsAnswer{}
+				if err := json.Unmarshal([]byte(text), &got); err != nil {
+					t.Fatal(err)
+				}
+				sb.WriteString(got.Instructions)
+			}
+			if sb.String() != want || got.Version != "v0.0.0-test" || got.Kind != kind || got.Name != name {
+				t.Errorf("%s %s: served %d bytes, version %q; want %d bytes", kind, name, sb.Len(), got.Version, len(want))
+			}
+		}
+	}
+	// A role given to attend is the same text the tool serves.
+	prompt, err := attendPrompt(server.AgentSession{ID: "S1", RunID: "R1", Role: "qa"})
+	want, _ := instructionText("role", "sentinel-qa")
+	if err != nil || !strings.HasPrefix(prompt, want) {
+		t.Errorf("attend gives a role other text than sentinel_instructions serves")
+	}
+}
+
+func TestSentinelInstructionsRefusesWhatItDoesNotKnow(t *testing.T) {
+	for _, c := range []struct{ args, says string }{
+		{`{"kind":"role","name":"astronaut"}`, "sentinel-qa"},
+		{`{"kind":"skill","name":"nope"}`, "verify-pr"},
+		{`{"kind":"poem","name":"verify"}`, `"role" or "skill"`},
+		{`{"kind":"role","name":"sentinel-qa","part":9}`, "has 1 parts"},
+		{`{"kind":"role","name":"sentinel-qa","extra":1}`, "extra"},
+		{`{"kind":"role"}`, "name"},
+	} {
+		text, isError := instructionsCall(t, c.args)
+		if !isError || !strings.Contains(text, c.says) {
+			t.Errorf("%s: error %v, text %q; want an error that says %q", c.args, isError, text, c.says)
+		}
+	}
+}
+
+func TestSentinelInstructionsCutsLongTextInParts(t *testing.T) {
+	old := sessionPartBytes
+	sessionPartBytes = 700
+	defer func() { sessionPartBytes = old }()
+
+	want, _ := instructionText("skill", "verify")
+	var sb strings.Builder
+	parts := 0
+	for part := 1; part == 1 || part <= parts; part++ {
+		text, isError := instructionsCall(t, `{"kind":"skill","name":"verify","part":`+string(rune('0'+part))+`}`)
+		if isError {
+			t.Fatalf("part %d: %s", part, text)
+		}
+		var got instructionsAnswer
+		if err := json.Unmarshal([]byte(text), &got); err != nil {
+			t.Fatal(err)
+		}
+		if len(got.Instructions) > 700 || got.Part != part {
+			t.Fatalf("part %d: %d bytes, says part %d", part, len(got.Instructions), got.Part)
+		}
+		if (part < got.Parts) != (got.Next != "") {
+			t.Errorf("part %d of %d: next = %q", part, got.Parts, got.Next)
+		}
+		parts = got.Parts
+		sb.WriteString(got.Instructions)
+	}
+	if parts < 3 || sb.String() != want {
+		t.Errorf("%d parts, %d of %d bytes put together", parts, sb.Len(), len(want))
+	}
+}
