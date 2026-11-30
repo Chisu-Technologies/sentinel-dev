@@ -7,6 +7,25 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-11-30
+
+### Fixed
+
+- A task whose QA asks for a browser no longer fails for lack of one. The bundle now
+  pins the browser's image; before, an installation had none. If the browser cannot
+  start, the task now stops and says so.
+- `sentinel up` downloads that browser. The worker starts it, not Compose, so
+  `compose pull` left it out and the first task that needs a browser would have
+  downloaded it in the middle of its run.
+- A task that changes a JavaScript project's dependencies keeps a lockfile that matches
+  them. When the install says the lockfile is out of date, Sentinel refreshes it with
+  the project's package manager (npm, pnpm, Yarn 2 or later, or Bun), keeps it in the
+  change, and installs again. A Yarn 1 lockfile is not refreshed.
+
+### Security
+
+- The `sentinel-brain` image carries the zlib fix for CVE-2026-85091.
+
 ## [0.15.0] - 2026-11-29
 
 ### Added

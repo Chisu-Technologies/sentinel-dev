@@ -84,6 +84,28 @@ func (i *Install) dockerRuntimes(ctx context.Context) []string {
 // sandboxImage is the image of the agent's containers as the bundle resolves
 // it, with the .env applied: what Compose itself would pass to the worker.
 func (i *Install) sandboxImage(ctx context.Context) string {
+	return i.workerSetting(ctx, sandboxImageSetting)
+}
+
+// browserImageSetting is the image of the browser the QA opens the app in. The
+// worker starts it, not Compose, so `compose pull` leaves it out.
+const browserImageSetting = "SENTINEL_BROWSER_SERVICE_IMAGE"
+
+// pullBrowserImage downloads the browser the bundle pins, so the first task
+// whose QA needs a browser does not download it in the middle of its run.
+// Nothing to do when the bundle pins none.
+func (i *Install) pullBrowserImage(ctx context.Context) error {
+	image := i.workerSetting(ctx, browserImageSetting)
+	if image == "" {
+		return nil
+	}
+	_, err := i.run(ctx, "downloading the browser image", execx.Command{Name: "docker", Args: []string{"pull", "--quiet", image}})
+	return err
+}
+
+// workerSetting is one setting of the services' environment as the bundle
+// resolves it, with the .env applied; empty when no service has it.
+func (i *Install) workerSetting(ctx context.Context, name string) string {
 	res, err := i.Runner.Run(ctx, i.compose("config", "--format", "json"))
 	if err != nil || res.ExitCode != 0 {
 		return ""
@@ -97,7 +119,7 @@ func (i *Install) sandboxImage(ctx context.Context) string {
 		return ""
 	}
 	for _, service := range config.Services {
-		if value := service.Environment[sandboxImageSetting]; value != nil && *value != "" {
+		if value := service.Environment[name]; value != nil && *value != "" {
 			return *value
 		}
 	}

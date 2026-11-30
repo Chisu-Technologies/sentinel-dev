@@ -145,3 +145,47 @@ func TestUpChecksTheRuntimeAfterTheImagesAndBeforeStarting(t *testing.T) {
 		t.Errorf("progress %q", progress.String())
 	}
 }
+
+var browserImage = "ghcr.io/owner/sentinel-browser-service@sha256:" + strings.Repeat("b", 64)
+
+// workerEnv answers Compose's config with these settings of the worker.
+func workerEnv(env string, more ...rule) *docker {
+	return &docker{rules: append([]rule{
+		{contains: "config --format json", result: execx.Result{Stdout: `{"services": {"worker-sandbox": {"environment": {` + env + `}}}}`}},
+	}, more...)}
+}
+
+func TestUpDownloadsTheBrowserTheBundlePins(t *testing.T) {
+	d := workerEnv(`"SENTINEL_BROWSER_SERVICE_IMAGE": "` + browserImage + `"`)
+	install, _ := installWithEnv(t, d, "SENTINEL_DB_PASSWORD=x\n")
+
+	if err := install.pullBrowserImage(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(d.calls, "docker pull --quiet "+browserImage) {
+		t.Errorf("calls %v", d.calls)
+	}
+}
+
+func TestABundleThatPinsNoBrowserDownloadsNone(t *testing.T) {
+	d := workerEnv(`"SENTINEL_BROWSER_SERVICE_IMAGE": ""`)
+	install, _ := installWithEnv(t, d, "SENTINEL_DB_PASSWORD=x\n")
+
+	if err := install.pullBrowserImage(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if d.ran("docker pull") != 0 {
+		t.Errorf("calls %v", d.calls)
+	}
+}
+
+func TestABrowserThatCannotBeDownloadedStopsUpAndSaysWhich(t *testing.T) {
+	d := workerEnv(`"SENTINEL_BROWSER_SERVICE_IMAGE": "`+browserImage+`"`,
+		rule{contains: "docker pull", result: execx.Result{ExitCode: 1, Stderr: "denied"}})
+	install, _ := installWithEnv(t, d, "SENTINEL_DB_PASSWORD=x\n")
+
+	err := install.pullBrowserImage(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "downloading the browser image failed") {
+		t.Errorf("err %v", err)
+	}
+}
