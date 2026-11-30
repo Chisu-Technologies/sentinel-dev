@@ -7,6 +7,19 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-11-30
+
+### Fixed
+
+- QA can open in the browser an app that has registry dependencies. Before, a
+  preview prepared with no network, so `pnpm install` or `npm ci` could not run and
+  the preview failed before it started. Preparation now goes through the same package
+  proxy as the build, which reaches only the package registries it allows. The
+  preview server itself still runs with no network.
+- A preview finds the package manager its project declares in `packageManager`. Its
+  install and caches stay in the preview's own copy of the workspace, and the caches
+  are removed once the install ends.
+
 ## [0.15.1] - 2026-11-30
 
 ### Fixed
