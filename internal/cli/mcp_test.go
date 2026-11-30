@@ -148,6 +148,31 @@ func TestMCPRunTaskSaysTheAgentAnswersTheSupervisorOnlyWhenTold(t *testing.T) {
 	}
 }
 
+func TestMCPRunTaskSendsAFrontendChangeAsOne(t *testing.T) {
+	f := checkouttest.New(t)
+	srv := newFakeServer(t, taskStory, "queued")
+
+	answers, _ := mcpSessionIn(t, execx.OS{}, f.Work, serverVars(srv),
+		call(1, "sentinel_run_task", `{"task":"fix the login page","qa_by_you":true,"frontend":true}`),
+		call(2, "sentinel_run_task", `{"task":"fix it","qa_by_you":true}`),
+	)
+
+	for _, id := range []string{"1", "2"} {
+		if text, isError := toolText(t, answers[id]); isError {
+			t.Fatalf("call %s: unexpected tool error: %s", id, text)
+		}
+	}
+	if len(srv.bodies) != 2 {
+		t.Fatalf("want the two runs sent, got %d: %v", len(srv.bodies), srv.bodies)
+	}
+	if !strings.Contains(srv.bodies[0], `"work_type":"frontend"`) || !strings.Contains(srv.bodies[0], `"deliverable_kind":"code_change"`) {
+		t.Errorf("told it is a frontend change, start body = %s", srv.bodies[0])
+	}
+	if strings.Contains(srv.bodies[1], "work_type") {
+		t.Errorf("told nothing, start body = %s", srv.bodies[1])
+	}
+}
+
 func TestMCPRefusesAnArgumentTheToolDoesNotTake(t *testing.T) {
 	l := newListServer(t, twoRuns)
 	answers, _ := mcpSession(t, listVars(l), call(1, "sentinel_list_runs", `{"limt":2}`))

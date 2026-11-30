@@ -46,7 +46,8 @@ func runRun(ctx context.Context, args []string, env Env) int {
 	fromClaudeCode := fs.Bool("from-claude-code", false, "take the task from the newest Claude Code session in this folder")
 	qaByAgent := fs.Bool("qa-by-agent", false, "the implementer, the QA and the reviewers are answered by the coding agent that sends the run, with its own subagents (Claude Code's sentinel plugin)")
 	supervisorByAgent := fs.Bool("supervisor-by-agent", false, "with --qa-by-agent: that agent answers the task's supervisor too, also while another session of the run is being answered")
-	if code := parse(fs, args, env, `run [--dry-run] [--json] [--no-wait] [--timeout <duration>] [--base <branch>] [--qa-by-agent [--supervisor-by-agent]] "<task>" | run --from-claude-code [...]`); code >= 0 {
+	frontend := fs.Bool("frontend", false, "the change is to a web frontend: the implementer and the QA get a preview of the app and a browser to check it")
+	if code := parse(fs, args, env, `run [--dry-run] [--json] [--no-wait] [--timeout <duration>] [--base <branch>] [--frontend] [--qa-by-agent [--supervisor-by-agent]] "<task>" | run --from-claude-code [...]`); code >= 0 {
 		return code
 	}
 	if *supervisorByAgent && !*qaByAgent {
@@ -100,7 +101,15 @@ func runRun(ctx context.Context, args []string, env Env) int {
 	if *dry {
 		return runDryRunReport(env, task, pkg, *asJSON)
 	}
-	return runTask(ctx, env, client, task, pkg, *base, *qaByAgent, *supervisorByAgent, *noWait, *timeout, *asJSON)
+	return runTask(ctx, env, client, task, pkg, *base, taskBy{QAByAgent: *qaByAgent, SupervisorByAgent: *supervisorByAgent, Frontend: *frontend}, *noWait, *timeout, *asJSON)
+}
+
+// taskBy is how a task is sent beyond what it says: who answers its sessions,
+// and whether it is a frontend change.
+type taskBy struct {
+	QAByAgent         bool
+	SupervisorByAgent bool
+	Frontend          bool
 }
 
 func runDryRunReport(env Env, task string, pkg checkout.Package, asJSON bool) int {
@@ -122,7 +131,7 @@ func runDryRunReport(env Env, task string, pkg checkout.Package, asJSON bool) in
 	return ExitOK
 }
 
-func runTask(ctx context.Context, env Env, client *server.Client, task string, pkg checkout.Package, base string, qaByAgent, supervisorByAgent, noWait bool, timeout time.Duration, asJSON bool) int {
+func runTask(ctx context.Context, env Env, client *server.Client, task string, pkg checkout.Package, base string, by taskBy, noWait bool, timeout time.Duration, asJSON bool) int {
 	fail := func(format string, a ...any) int {
 		fmt.Fprintf(env.Stderr, "sentinel: "+format+"\n", a...)
 		return ExitFailed
@@ -134,8 +143,9 @@ func runTask(ctx context.Context, env Env, client *server.Client, task string, p
 		Task:              task,
 		BaseCommit:        pkg.BaseCommit,
 		Patch:             pkg.Patch,
-		QAByAgent:         qaByAgent,
-		SupervisorByAgent: supervisorByAgent,
+		QAByAgent:         by.QAByAgent,
+		SupervisorByAgent: by.SupervisorByAgent,
+		Frontend:          by.Frontend,
 	})
 	if err != nil {
 		return fail("%v", err)

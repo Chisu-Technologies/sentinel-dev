@@ -7,6 +7,13 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+### Added
+
+- `sentinel run --frontend`, and `frontend: true` on `sentinel_run_task`, say a task
+  is a change to a web frontend. Its implementer and QA then get a preview of the
+  app and a browser to check it in. A task sent without it gets neither, as before.
+  The `verify` skill passes it for a frontend change.
+
 ## [0.15.2] - 2026-11-30
 
 ### Fixed
