@@ -7,6 +7,16 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.6] - 2026-12-01
+
+### Fixed
+
+- A frontend task that asks for a check in the browser can reach its pull request. The
+  QA checks the change in its browser, but the reviewer that tries to break the change
+  has no browser. Until now it saw nothing of that check, so it failed that criterion
+  on any change. It now gets Sentinel's record of the QA's browser actions on that exact
+  change, next to the QA's account of what each screenshot showed.
+
 ## [0.15.5] - 2026-12-01
 
 ### Fixed
