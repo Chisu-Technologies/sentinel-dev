@@ -7,6 +7,22 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.4] - 2026-12-01
+
+### Added
+
+- The agent can open a page in dark mode: the browser's `open` takes `color_scheme`,
+  `light` or `dark`, which the page sees as the system's preference. An `open`
+  without it is light, as every page was before. A QA can now check a change that
+  makes a page follow the system's dark mode.
+
+### Fixed
+
+- A frontend task's browser opens. Before, every browser action of the task was
+  refused: the browser lets the agent click at a point of the page wherever it lets
+  it click an element, and the check that admits the browser did not count that
+  extra action, so no task's policy matched it.
+
 ## [0.15.3] - 2026-12-01
 
 ### Added
