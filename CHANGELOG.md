@@ -7,6 +7,17 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.5] - 2026-12-01
+
+### Fixed
+
+- A preview of a dev server opens. A dev server builds a page the first time someone
+  asks for it, and every preview starts cold. With the sandbox's limits, a Next.js
+  app took 18 to 24 seconds to answer its first page in a bare container. Inside a
+  preview it took longer than 30 seconds, which is when the preview gave up. The
+  preview now waits up to 120 seconds for the app's health path. A preview whose app
+  never answers still fails, just later.
+
 ## [0.15.4] - 2026-12-01
 
 ### Added
