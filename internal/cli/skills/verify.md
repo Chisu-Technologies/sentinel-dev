@@ -14,7 +14,10 @@ never merges.
    user's plan instead of a key. If the tool refuses `supervisor_by_you`, the
    `sentinel` on this machine is older than this plugin: send the run without it, and
    that Sentinel calls its own model for the supervisor. Pass `base` only when the
-   pull request should target a branch other than the repository's default.
+   pull request should target a branch other than the repository's default. When the
+   change is to a web frontend, what a person sees in a browser, also pass
+   `frontend: true`: its implementer and QA then get a preview of the app and a
+   browser to check it in.
 3. It returns a run id at once. Call `sentinel_run_status` with that id about once a
    minute until the run ends (`completed`, `blocked`, `failed`, `stopped` or
    `cancelled`). Do not start a second run for the same change while one is going.

@@ -302,6 +302,10 @@ type TaskRequest struct {
 	// too. It is sent only with QAByAgent. A server from before the
 	// supervisor was handed over ignores it and calls its own model.
 	SupervisorByAgent bool
+	// Frontend says the change is to a web frontend. The server then runs the
+	// task under its frontend policy, whose implementer and QA get a preview of
+	// the app and a browser; a task without a type gets neither.
+	Frontend bool
 }
 
 // MaxTaskTitle bounds the title of the task, its first line, which becomes the
@@ -324,6 +328,10 @@ func (c *Client) StartTask(ctx context.Context, req TaskRequest) (Run, error) {
 		"description": req.Task,
 		"severity":    "medium",
 		"category":    "general",
+	}
+	if req.Frontend {
+		finding["work_type"] = "frontend"
+		finding["deliverable_kind"] = "code_change"
 	}
 	body := map[string]any{"repo": req.Repository, "mode": "review", "findings": []any{finding}, "base_commit": req.BaseCommit}
 	if req.BaseRef != "" {

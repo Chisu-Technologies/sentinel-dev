@@ -55,6 +55,9 @@
     default one. `--no-wait` prints the run id and stops. `--timeout <duration>` is how
     long to wait, `2h` by default; the run continues on the server after it, and
     `sentinel watch <run id>` follows it again.
+  - `--frontend` says the change is to a web frontend. The implementer and the QA
+    then get a preview of the app and a browser to check it in; without it they get
+    neither. `frontend: true` on `sentinel_run_task` does the same.
   - `--json` prints one JSON object on standard output; progress goes to standard
     error.
   - Exit status: `0` when the run opened a pull request that passed QA, or when

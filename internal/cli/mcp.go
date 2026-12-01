@@ -105,6 +105,8 @@ func mcpTools(env Env) []mcp.Tool {
 				"base":              base,
 				"qa_by_you":         qaByYou,
 				"supervisor_by_you": supervisorByYou,
+				"frontend": map[string]any{"type": "boolean", "description": "True when the change is to a web frontend, what a person sees in a browser: " +
+					"Sentinel's implementer and QA then get a preview of the app and a browser to check it. Left out, they get neither."},
 			}, "task"),
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
 				var a struct {
@@ -112,6 +114,7 @@ func mcpTools(env Env) []mcp.Tool {
 					Base            string `json:"base"`
 					QAByYou         bool   `json:"qa_by_you"`
 					SupervisorByYou bool   `json:"supervisor_by_you"`
+					Frontend        bool   `json:"frontend"`
 				}
 				if r, ok := mcpArgs(raw, &a); !ok {
 					return r
@@ -128,6 +131,9 @@ func mcpTools(env Env) []mcp.Tool {
 				}
 				if a.SupervisorByYou {
 					argv = append(argv, "--supervisor-by-agent")
+				}
+				if a.Frontend {
+					argv = append(argv, "--frontend")
 				}
 				return mcpCommand(ctx, env, append(argv, "--", a.Task))
 			},

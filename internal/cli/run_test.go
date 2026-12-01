@@ -218,6 +218,27 @@ func TestRunSaysTheAgentAnswersTheSupervisorOnlyWithTheRestOfTheSessions(t *test
 	}
 }
 
+// A task with no type ran under the server's code-change policy, whose
+// implementer and QA have no preview and no browser: a frontend change sent
+// from here could never be checked in a browser (measured on 2026-11-30).
+func TestRunSendsAFrontendChangeAsOne(t *testing.T) {
+	f := checkouttest.New(t)
+	srv := newFakeServer(t, taskStory, "queued")
+
+	frontend := sendTask(t, execx.OS{}, f.Work, serverVars(srv), "--no-wait", "--json", "--frontend", "fix the login page")
+	plain := sendTask(t, execx.OS{}, f.Work, serverVars(srv), "--no-wait", "--json", "fix it")
+
+	if frontend.code != ExitOK || plain.code != ExitOK {
+		t.Fatalf("status = %d and %d, stderr = %q %q", frontend.code, plain.code, frontend.stderr, plain.stderr)
+	}
+	if !strings.Contains(srv.bodies[0], `"work_type":"frontend"`) || !strings.Contains(srv.bodies[0], `"deliverable_kind":"code_change"`) {
+		t.Errorf("a frontend change, start body = %s", srv.bodies[0])
+	}
+	if strings.Contains(srv.bodies[1], "work_type") || strings.Contains(srv.bodies[1], "deliverable_kind") {
+		t.Errorf("a task without --frontend must leave its type to the server, start body = %s", srv.bodies[1])
+	}
+}
+
 func TestDryRunShowsWhatATaskWouldSend(t *testing.T) {
 	f := checkouttest.New(t)
 	checkouttest.Write(t, f.Work, "src/app.txt", []byte("one\nTOP-SECRET-LINE\nthree\n"))
