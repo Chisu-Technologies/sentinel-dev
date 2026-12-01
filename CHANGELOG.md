@@ -7,12 +7,26 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-01
+
 ### Added
 
 - `sentinel run --frontend`, and `frontend: true` on `sentinel_run_task`, say a task
   is a change to a web frontend. Its implementer and QA then get a preview of the
   app and a browser to check it in. A task sent without it gets neither, as before.
   The `verify` skill passes it for a frontend change.
+
+### Fixed
+
+- A frontend task gets its browser. Before, the browser refused to start for any task
+  on this edition, because the task's policy was never stored where the browser
+  checks it. The first task after the update stores it, once.
+- A preview of an app that a workspace lists, such as `apps/web` in
+  `pnpm-workspace.yaml` or in the `workspaces` field of `package.json`, installs from
+  the workspace's root with the root's package manager and lockfile. Before, it
+  installed in the app's own folder with npm and no lockfile, and failed.
+- When a preview's health check gets a redirect, for example from `/` to `/login`,
+  the agent is told to check the page the redirect points to instead.
 
 ## [0.15.2] - 2026-11-30
 
