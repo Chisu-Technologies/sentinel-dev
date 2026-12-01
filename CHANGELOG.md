@@ -7,6 +7,21 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.7] - 2026-12-01
+
+### Fixed
+
+- A task your coding agent works on keeps its work when it runs out of time. When the
+  agent had not answered a step by the time the task had to stop, the task waited past
+  its time limit. The task was then cut off without saving anything, so continuing it
+  started again from the beginning, even after its QA had approved the change. The
+  task now stops waiting at its time limit, pauses with its work saved, and continues
+  from there.
+- The reviewer that tries to break a change no longer gets the QA's account of its
+  browser check cut mid-word. A long criterion used to leave little room for what the
+  QA saw. The criterion and the QA's account are now limited separately. Each is cut
+  at a word, and a cut is marked with "…".
+
 ## [0.15.6] - 2026-12-01
 
 ### Fixed
