@@ -199,3 +199,57 @@ func TestASessionThatWaitsForAnotherDoesNotKeepItsAnswerBehind(t *testing.T) {
 		t.Errorf("the supervisor's answer: %s", answer)
 	}
 }
+
+// Measured on 2026-12-02: a QA subagent sent its 43-character token with one
+// character missing, Sentinel answered relay_session_not_yours, the QA stopped
+// as its role says, and the run waited out the session. The token this process
+// got when it opened the session is the one it sends.
+func TestACallSendsTheTokenItsSessionWasOpenedWith(t *testing.T) {
+	const full = "tok-S7-0123456789abcdefghijklmnopqrstuvw"
+	var mu sync.Mutex
+	var sent []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Token string `json:"token"`
+		}
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		switch r.URL.Path {
+		case "/api/org/agent-sessions/S7/open":
+			io.WriteString(w, `{"token":"`+full+`","role":"qa","run_id":"R7","instructions":"Check the change.",`+
+				`"tools":[{"name":"get_diff","description":"Diff","input_schema":{"type":"object"}}]}`)
+		case "/api/org/agent-sessions/S7/call":
+			mu.Lock()
+			sent = append(sent, body.Token)
+			mu.Unlock()
+			if body.Token != full {
+				w.WriteHeader(http.StatusForbidden)
+				io.WriteString(w, `{"detail":{"code":"relay_session_not_yours"}}`)
+				return
+			}
+			io.WriteString(w, `{"status":"answered","call":1,"result":{"messages":[{"role":"tool","content":"diff"}]}}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	vars := map[string]string{"SENTINEL_URL": srv.URL, "SENTINEL_API_KEY": verifyKey}
+
+	answers, _ := mcpSession(t, vars,
+		call(1, "sentinel_session_open", `{"session_id":"S7","model":"claude-sonnet"}`),
+		call(2, "sentinel_session_call", `{"session_id":"S7","token":"`+full[:len(full)-1]+`","tool":"get_diff","input":{}}`),
+		call(3, "sentinel_session_call", `{"session_id":"S7","tool":"get_diff","input":{}}`),
+	)
+
+	for _, id := range []string{"2", "3"} {
+		text, isError := toolText(t, answers[id])
+		if isError || !strings.Contains(text, `"status": "answered"`) {
+			t.Errorf("call %s should reach the session with the token it was opened with, got %q", id, text)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if strings.Join(sent, ",") != full+","+full {
+		t.Errorf("tokens sent = %d values, want the opened one twice", len(sent))
+	}
+}

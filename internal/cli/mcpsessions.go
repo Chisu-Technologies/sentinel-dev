@@ -45,6 +45,14 @@ type partStore struct {
 
 var sessionParts = &partStore{parts: map[string][]string{}}
 
+// sessionTokens keeps the token of each session this process opened, and a
+// call sends that one. A model that copies a 43-character token by hand can
+// drop a character: measured on 2026-12-02, a QA subagent did, Sentinel
+// answered relay_session_not_yours, the QA stopped as its role says, and its
+// run waited out the session. A token given by hand is used only for a session
+// opened elsewhere.
+var sessionTokens = &partStore{parts: map[string][]string{}}
+
 func (s *partStore) put(key string, parts []string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -132,6 +140,7 @@ func mcpSessionOpen(ctx context.Context, env Env, id, model string, part int) mc
 	if err != nil {
 		return mcp.Result{Text: err.Error(), IsError: true}
 	}
+	sessionTokens.put(id, []string{opened.Token})
 	parts := splitParts(opened.Instructions, sessionPartBytes)
 	if len(parts) == 1 {
 		return mcpJSON(opened)
@@ -159,7 +168,7 @@ func nextResult(call, part, of int) string {
 		return ""
 	}
 	return fmt.Sprintf("This is part %d of %d of the answer. Call sentinel_session_call again with the same "+
-		"session_id and token, no tool, \"call\": %d and \"part\": %d, and go on to part %d.", part, of, call, part+1, of)
+		"session_id, no tool, \"call\": %d and \"part\": %d, and go on to part %d.", part, of, call, part+1, of)
 }
 
 // resultText is what a tool answered, as the text to read: the content of its
@@ -206,6 +215,12 @@ func mcpSessionCall(ctx context.Context, env Env, id, token, tool string, input 
 	case tool == "" && call == 0:
 		return mcp.Result{Text: "give either the tool to call, with its input, or the number of a call that said running: " +
 			"this request has neither", IsError: true}
+	}
+	if kept, _, ok := sessionTokens.get(id, 1); ok {
+		token = kept
+	}
+	if token == "" {
+		return mcp.Result{Text: "this session was not opened here: open it with sentinel_session_open first", IsError: true}
 	}
 	client, failed := mcpClient(env)
 	if failed != nil {

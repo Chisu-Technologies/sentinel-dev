@@ -304,12 +304,12 @@ func mcpTools(env Env) []mcp.Tool {
 				"last one. After submit_verdict the session ends.",
 			InputSchema: object(map[string]any{
 				"session_id": sessionID,
-				"token":      str("The token sentinel_session_open gave you."),
+				"token":      str("Leave it out: this command keeps the token of each session it opened. Only for a session opened elsewhere."),
 				"tool":       str("The tool to call, one of the session's tools."),
 				"input":      map[string]any{"type": "object", "description": "The tool's arguments, as its schema asks."},
 				"call":       map[string]any{"type": "integer", "minimum": 1, "description": "To keep waiting for a call that said running, or to read a later part of its answer: its number. Never with a tool."},
 				"part":       map[string]any{"type": "integer", "minimum": 1, "description": "To read a later part of the answer to a call: the part's number, with the call's number and no tool."},
-			}, "session_id", "token"),
+			}, "session_id"),
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
 				var a struct {
 					SessionID string         `json:"session_id"`
