@@ -9,63 +9,65 @@
 
 # Sentinel
 
-**Dale una tarea a un agente en tu propio servidor. Recibe un pull request que un QA
-aparte probó antes de abrirlo.**
+**Tu agente de programación escribe el cambio. Sentinel lo ejecuta en un sandbox, hace
+que lo pruebe un QA que no lo escribió y abre un pull request al que tú haces merge.**
 
 > **Deja que tu agente lo instale.** Dile a Claude Code, Codex, la app de Claude o de
 > ChatGPT o Cursor: *«Instala Sentinel en este ordenador desde
 > https://github.com/Chisu-Technologies/sentinel-dev, siguiendo su INSTALL.md.»*
 > [INSTALL.md](INSTALL.md) tiene los pasos que sigue.
 
-Sentinel ejecuta agentes de programación en una máquina que controlas tú. Cada tarea
-corre en un sandbox que nunca tiene tus llaves. Un segundo agente, que no escribió el
-cambio, lo prueba. El resultado es un pull request para que lo revises; el agente no
-puede hacer merge.
+Sentinel corre en tu ordenador, en Docker. Le das una tarea, o un cambio que hizo tu
+agente. Trabaja en un sandbox que nunca tiene tus llaves, un QA que no escribió el
+cambio lo prueba y un QA adversarial intenta romperlo. El resultado es un pull request
+para que lo revises; el agente no puede hacer merge.
 
 Una revisión de código lee tu cambio. Sentinel lo ejecuta: tus tests corren contra tu
-rama y contra su base, un QA aparte escribe el test que faltaba y el pull request lleva
-la evidencia. Si ya usas un bot de revisión como Claude Ship, Sentinel es el check que
-prueba lo que ese bot revisa: su veredicto es el estado de commit
-`sentinel/verification`, que una regla de rama puede exigir.
+rama y contra su base, el QA escribe el test que faltaba y el pull request lleva la
+evidencia. Su veredicto es el estado de commit `sentinel/verification`, que una regla
+de rama puede exigir.
 
-> **Pre-alfa.** Hoy solo existen `sentinel up`, `sentinel down`, `sentinel cancel`,
-> `sentinel doctor`, `sentinel pull`, `sentinel resume`, `sentinel run`,
-> `sentinel runs`, `sentinel setup`, `sentinel stop`, `sentinel update`,
-> `sentinel verify`, `sentinel version` y `sentinel watch`. El resto de esta página es
-> el diseño previsto; mira la [hoja de ruta](docs/roadmap.md).
+> **Pre-alfa.** Lo que describe esta página corre en un ordenador. El comando se prueba
+> en Linux, macOS y Windows; Sentinel entero solo se ha instalado desde cero en Windows.
+> Correrlo en un servidor por ssh, y lo que lista el [roadmap](docs/roadmap.md), no
+> está terminado.
 
-## Cómo va a funcionar
+## Cómo funciona
 
 ```console
-$ sentinel setup deploy@my-server     # instala el runtime en tu servidor, por ssh
-$ sentinel run "fix the flaky login test"
-$ sentinel watch                      # sigue la corrida desde cualquier terminal
-$ sentinel pull                       # trae la rama del pull request
+$ sentinel up --email tu@ejemplo.com       # arranca Sentinel en este ordenador
+$ claude plugin install sentinel@chisu-sentinel
+> Manda este cambio a Sentinel             # pídeselo a Claude Code, en tu repositorio
 ```
 
-- **Tu portátil** ejecuta el comando `sentinel`, en Linux, macOS o Windows. Guarda un
-  token revocable y nada más.
-- **Tu servidor** hace el trabajo: Ubuntu 22.04, Ubuntu 24.04 o Debian 12, instalado
-  con un comando por ssh. Las llaves del modelo y la credencial de GitHub se quedan
-  ahí, fuera del sandbox. Una corrida sigue aunque cierres el portátil.
-- **GitHub** recibe un pull request, que solo se abre después de que el QA apruebe.
+- **El comando `sentinel`** arranca Sentinel en Docker y le conecta tus agentes de
+  programación. Funciona en Linux, macOS y Windows.
+- **Sentinel** corre en Docker en el mismo ordenador: un panel en http://localhost:8080
+  y un sandbox para cada tarea. Trabaja en tus repositorios con la sesión de la CLI de
+  GitHub.
+- **Tu agente de programación** le manda el trabajo. Con Claude Code y el plugin, el
+  plan que ya pagas contesta a los agentes de cada tarea, el QA incluido. Una llave de
+  modelo, tu plan de ChatGPT o un modelo en este ordenador pueden hacerlo en su lugar.
+- **GitHub** recibe un pull request, que solo se abre después de que el QA aprobó.
 
 Lee [cómo funciona](docs/how-it-works.md) y los [comandos](docs/commands.md).
 
 ## En qué se apoya
 
-- **Un pull request comprobado.** Un agente de QA distinto del que escribió el cambio
-  corre las pruebas y lo contrasta con la tarea, y otro intenta romperlo, antes de que
-  se abra el pull request.
-- **Corridas que no se pierden.** Cada paso de una corrida se guarda al terminar, así
-  que la corrida continúa después de que el servidor se reinicie. Reiniciar el
-  servidor a media corrida es una de las pruebas que cierran la Fase 1; todavía no se
-  ha ejecutado.
+- **Un pull request que se comprobó.** Un agente de QA distinto del que escribió el
+  cambio corre los tests y lo comprueba contra la tarea, y otro intenta romperlo,
+  antes de que se abra el pull request.
+- **Corridas que no se pierden.** Cada paso de una corrida se guarda al terminar. Una
+  corrida que se para, en su límite o porque nadie contestó una sesión, sigue desde
+  el trabajo que guardó: `sentinel resume`, o tu agente.
 - **Reglas activas sin configurar nada.** Un límite de gasto por corrida, un sandbox
-  endurecido y la prohibición de hacer merge. Una corrida que llega a su límite queda
-  en pausa, y la reanudas con un límite mayor o con otro modelo.
+  endurecido y la prohibición de hacer merge. Una corrida que llega a su límite se
+  pausa, y la reanudas con un límite mayor u otro modelo.
 
-## Prueba lo que ya existe
+## Empieza
+
+Necesitas Docker en marcha y la [CLI de GitHub](https://cli.github.com) con sesión
+(`gh auth login`). [INSTALL.md](INSTALL.md) tiene todos los pasos; en resumen:
 
 En Linux y macOS:
 
@@ -79,40 +81,32 @@ En Windows, en PowerShell:
 irm https://raw.githubusercontent.com/Chisu-Technologies/sentinel-dev/main/scripts/install.ps1 | iex
 ```
 
-Qué hace el instalador, y cómo comprobar una descarga, está en
-[cómo instalar el comando](docs/install.md). Con Go 1.26 o posterior también puedes
-compilarlo: `go install github.com/Chisu-Technologies/sentinel-dev/cmd/sentinel@latest`.
-
-Con Docker encendido, esto arranca Sentinel en tu máquina e imprime un enlace para
-entrar a su panel:
-
 ```bash
 sentinel up --email tu@ejemplo.com
 ```
 
 ```bash
-sentinel doctor
+sentinel login
+```
+
+Añade en el panel el repositorio en el que quieres que trabaje Sentinel, en
+Settings › Repositories. Después, en Claude Code:
+
+```bash
+claude plugin marketplace add Chisu-Technologies/sentinel-dev
 ```
 
 ```bash
-sentinel doctor deploy@my-server
+claude plugin install sentinel@chisu-sentinel
 ```
 
-```bash
-sentinel run --dry-run "fix the flaky login test"
-```
+Abre Claude Code en ese repositorio y pídele que mande un cambio a Sentinel.
+`sentinel doctor` revisa esta máquina, `sentinel runs` lista las corridas y
+`sentinel uninstall --yes` vuelve a quitar Sentinel.
 
-```bash
-sentinel verify 12
-```
-
-La primera forma comprueba git, la CLI de GitHub y ssh en tu máquina. La segunda
-comprueba un servidor antes de instalar en él; solo lee, y no instala nada ahí. Cada
-comprobación fallida dice cómo arreglarla. La tercera muestra lo que una tarea
-enviaría desde el repositorio en el que estás, y no envía nada. La cuarta pide a un
-servidor de Sentinel, el de `SENTINEL_URL`, que verifique el pull request 12 del
-repositorio en el que estás, y muestra el veredicto; mira los
-[comandos](docs/commands.md).
+Qué hace el instalador, y cómo comprobar una descarga, está en
+[instalar el comando](docs/install.md). Con Go 1.26 o posterior también puedes
+compilarlo: `go install github.com/Chisu-Technologies/sentinel-dev/cmd/sentinel@latest`.
 
 ## Ediciones
 
@@ -151,15 +145,19 @@ log. Solo `sentinel run` lee tu árbol de trabajo y lo envía, como el parche qu
 `sentinel run --dry-run`. `sentinel update` contacta solo con GitHub, para la última
 versión del comando.
 
-## Requisitos (previstos)
+## Requisitos
 
-- En tu portátil: git, la CLI de GitHub (`gh`) y un cliente ssh.
-- En tu servidor: Ubuntu 22.04, Ubuntu 24.04 o Debian 12, en x86_64 o arm64, con 4 GB
-  de memoria y root o sudo sin contraseña.
-- Una cuenta de GitHub y una llave del proveedor de modelos que elijas.
+- Docker: Docker Desktop en Windows y macOS, Docker Engine en Linux.
+- git, y la CLI de GitHub (`gh`) con sesión en la cuenta de cuyos repositorios se
+  ocupa Sentinel.
+- Algo que conteste a los agentes de una tarea: Claude Code con el plugin, con tu plan;
+  una llave de modelo; tu plan de ChatGPT; o un modelo servido en este ordenador.
+- Memoria: medido en Windows con una tarea en marcha, los contenedores de Sentinel
+  usaron unos 2 GB, el sandbox de la tarea incluido.
 
-La cifra de memoria es el objetivo para el que se está dimensionando Sentinel, no un
-mínimo medido todavía.
+Para correrlo en un servidor por ssh (`sentinel setup`): Ubuntu 22.04, Ubuntu 24.04 o
+Debian 12, en x86_64 o arm64, con root o sudo sin contraseña. Todavía no se ha medido
+en un servidor limpio.
 
 ## Licencia y contribuciones
 
