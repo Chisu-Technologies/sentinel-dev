@@ -7,6 +7,17 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.14] - 2026-12-02
+
+### Fixed
+
+- A session's calls send the token the session was opened with. A subagent copied
+  its 43-character token with one character missing, Sentinel answered that the
+  session was not its own, the subagent stopped as its role says, and the run waited
+  out the session for 30 minutes. The command keeps the token of each session it
+  opens; the token a call gives is used only for a session opened elsewhere, and
+  `token` is no longer required.
+
 ## [0.15.13] - 2026-12-02
 
 ### Fixed
