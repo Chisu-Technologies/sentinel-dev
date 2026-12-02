@@ -114,13 +114,18 @@ verdict; see the [commands](docs/commands.md).
 
 | Edition | For | Paid with |
 | --- | --- | --- |
-| Open | One person or a small team, on their own server, with their own model keys | Nothing; Apache-2.0 |
+| Open | One person or a small team, on their own server, with their own model keys | Nothing |
 | Hosted | People who do not want to run a server | A subscription |
 | Teams | Several servers, single sign-on, audit, a central key vault, limits per team | A yearly license |
 | Enterprise | On-premises or private cloud, also without internet access | A contract |
 
 QA, durable runs and the ban on merging are part of the open edition. The paid editions
 are planned and are not in this repository.
+
+In the open edition, the `sentinel` command and the Claude Code plugin, which are this
+repository, are Apache-2.0. The runtime they start, with its panel, API, worker and
+sandbox, runs from public images at no cost. Its source is not published; whether it
+will be is not yet decided.
 
 ## What leaves your machine
 
@@ -156,8 +161,9 @@ minimum.
 
 ## License and contributing
 
-Apache-2.0; see [LICENSE](LICENSE), [NOTICE](NOTICE) and
-[THIRD_PARTY-NOTICES.md](THIRD_PARTY-NOTICES.md). Report vulnerabilities privately as
+This repository is Apache-2.0; see [LICENSE](LICENSE), [NOTICE](NOTICE) and
+[THIRD_PARTY-NOTICES.md](THIRD_PARTY-NOTICES.md). The runtime's images are free to
+use, and their source is not in this repository. Report vulnerabilities privately as
 described in [SECURITY.md](SECURITY.md). Contributions need a DCO sign-off; see
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 

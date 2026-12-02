@@ -22,7 +22,7 @@
 - Pause and resume, stop everything, a spending limit checked before each model call,
   and admission by memory.
 - Network access by tiers, and gVisor by default where the server allows it.
-- The source of the runtime and its images, public.
+- The runtime's images, public. Whether its source is published is not yet decided.
 
 **Gate,** on a clean Ubuntu 24.04 server with 4 GB:
 
