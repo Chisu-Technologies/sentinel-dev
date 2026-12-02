@@ -7,6 +7,17 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.11] - 2026-12-02
+
+### Fixed
+
+- A run that stopped can be continued on your coding agent. `sentinel resume` takes
+  `--qa-by-agent` and `--supervisor-by-agent`, and the new tool `sentinel_resume_run`
+  lets the agent do it. A run does not inherit who answered the one it continues: on
+  a Sentinel with no model of its own, the run that continued one answered by the
+  agent ended at once with "inference gateway request failed (no_eligible_model)",
+  and the agent, with no tool for it, told its user to send the task again.
+
 ## [0.15.10] - 2026-12-02
 
 ### Fixed

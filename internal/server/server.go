@@ -373,6 +373,11 @@ type ResumeRequest struct {
 	// the run was paused with, or a change of what the task asks for. It is
 	// sent only when not empty.
 	Reply string
+	// QAByAgent and SupervisorByAgent: see TaskRequest. A run that continues
+	// another does not inherit who answered it: the server reads it from each
+	// request, or from what the organization chose for its panel.
+	QAByAgent         bool
+	SupervisorByAgent bool
 }
 
 // MaxReply is how long a reply may be, in characters; the server refuses more.
@@ -410,6 +415,10 @@ func (c *Client) StartResume(ctx context.Context, req ResumeRequest) (Run, error
 	}
 	if req.Reply != "" {
 		body["reply"] = req.Reply
+	}
+	qaRunner(body, req.QAByAgent)
+	if req.QAByAgent && req.SupervisorByAgent {
+		body["supervisor_runner"] = "agent"
 	}
 	run, err := c.start(ctx, body)
 	if err != nil {
