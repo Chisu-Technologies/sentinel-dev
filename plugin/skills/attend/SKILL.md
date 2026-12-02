@@ -1,6 +1,6 @@
 ---
 name: attend
-description: "Attend Sentinel: answer, with your own subagents, every session that waits for your agent, including the work the user starts from Sentinel's panel, on the user's plan instead of a key. Use it when the user asks you to attend Sentinel, or to answer what they start from Sentinel's panel."
+description: "Attend Sentinel: answer, with your own subagents, every session that waits for your agent, including the work the user starts from Sentinel's panel, on the user's Claude subscription instead of a key. Use it when the user asks you to attend Sentinel, or to answer what they start from Sentinel's panel."
 ---
 
 Call the `sentinel_instructions` tool with `kind` `skill` and `name` `attend`, and

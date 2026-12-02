@@ -7,6 +7,16 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.15] - 2026-12-02
+
+### Fixed
+
+- A task handed to Sentinel is not taken for a Sentinel plan. A request that said to
+  use "my Claude plan" for its sessions started the plan skill, which asked for a plan
+  id and ended with no run. The plugin's skills call the subscription "the user's
+  Claude subscription"; the plan skill says it is not for one task and hands one it is
+  given to the verify skill, which says it takes a task the user describes.
+
 ## [0.15.14] - 2026-12-02
 
 ### Fixed
