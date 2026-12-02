@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"sync/atomic"
 )
 
 // LatestProtocolVersion is offered when the client asks for a version this
@@ -41,6 +42,13 @@ type Tool struct {
 	// Call runs the tool. A non-nil error is a protocol error; a failure the
 	// model should read is a Result with IsError.
 	Call func(ctx context.Context, args json.RawMessage) Result
+	// Lane is set on a tool whose call can last: it waits for a sandbox, for a
+	// run, or for the answer of another session. Such a call runs beside the
+	// others, so the call that would end a wait is never kept behind it. Lane
+	// names what the call belongs to, from its arguments: the calls of one lane
+	// run one after another, in the order they came. Nil means the tool is quick
+	// and is answered before the next message is read.
+	Lane func(args json.RawMessage) string
 }
 
 // Result is what a tool call returns: text for the model, and whether it is
@@ -104,6 +112,11 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, info Info, tools []
 		return err
 	}
 
+	var aside sync.WaitGroup
+	var failed atomic.Pointer[error]
+	// lanes holds the end of the last call of each lane. Only this loop reads and
+	// writes it. An agent opens a handful of sessions, so it is never emptied.
+	lanes := map[string]chan struct{}{}
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 64<<10), maxMessage)
 	for scanner.Scan() {
@@ -131,15 +144,61 @@ func Serve(ctx context.Context, in io.Reader, out io.Writer, info Info, tools []
 			}
 			continue
 		}
+		// One agent starts several subagents on one server. An implementer that
+		// asks its supervisor waits here for the answer, and the supervisor answers
+		// through this same server: answered one call at a time, each waited
+		// behind the other until the first gave up, four minutes later.
+		if lane, ok := laneOf(req, byName); ok {
+			before, done := lanes[lane], make(chan struct{})
+			lanes[lane] = done
+			aside.Add(1)
+			go func(req request) {
+				defer aside.Done()
+				defer close(done)
+				if before != nil {
+					<-before
+				}
+				result, rerr := handle(ctx, req, info, tools, byName)
+				if err := write(response{ID: req.ID, Result: result, Error: rerr}); err != nil {
+					failed.CompareAndSwap(nil, &err)
+				}
+			}(req)
+			continue
+		}
 		result, rerr := handle(ctx, req, info, tools, byName)
 		if err := write(response{ID: req.ID, Result: result, Error: rerr}); err != nil {
 			return err
 		}
 	}
+	// The client closed its side: the calls still running are answered first.
+	aside.Wait()
 	if err := scanner.Err(); err != nil {
 		return fmt.Errorf("reading the client: %w", err)
 	}
+	if err := failed.Load(); err != nil {
+		return *err
+	}
 	return nil
+}
+
+// laneOf names the lane of a call to a tool that runs beside the others, and
+// reports false for any other message.
+func laneOf(req request, byName map[string]Tool) (string, bool) {
+	if req.Method != "tools/call" {
+		return "", false
+	}
+	var p struct {
+		Name      string          `json:"name"`
+		Arguments json.RawMessage `json:"arguments"`
+	}
+	if json.Unmarshal(req.Params, &p) != nil {
+		return "", false
+	}
+	tool, known := byName[p.Name]
+	if !known || tool.Lane == nil {
+		return "", false
+	}
+	return p.Name + " " + tool.Lane(p.Arguments), true
 }
 
 func handle(ctx context.Context, req request, info Info, tools []Tool, byName map[string]Tool) (any, *rpcError) {

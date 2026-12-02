@@ -11,6 +11,11 @@ Notable changes are listed here, following
 
 ### Fixed
 
+- A subagent that asks its supervisor is answered at once. `sentinel mcp` answered
+  one call at a time, and one agent starts several subagents on it: the call of an
+  implementer that waited for its supervisor kept the supervisor's own calls behind it
+  until it gave up, four minutes later, and then again. The calls that can wait now
+  run beside the others; the calls of one session keep their order.
 - The agent that sends a run stays until it ends. `sentinel_run_status` and
   `sentinel_waiting_sessions` take `wait`: they answer when the run ends or a new
   session waits for the agent, and after about 50 seconds otherwise, and the skills of

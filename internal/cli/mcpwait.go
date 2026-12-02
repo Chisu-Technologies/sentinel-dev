@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"sync"
 	"time"
 
@@ -60,4 +61,19 @@ func statusPause(ctx context.Context, env Env) error {
 		sleep = sleepContext
 	}
 	return sleep(ctx, statusWaitEvery)
+}
+
+// oneLane is the lane of a status tool: its calls keep their order, beside the
+// calls of every session.
+func oneLane(json.RawMessage) string { return "" }
+
+// sessionLane is the lane of a session call: the session it calls. A session's
+// calls are made one at a time and keep their order; two sessions never wait
+// for each other.
+func sessionLane(args json.RawMessage) string {
+	var a struct {
+		SessionID string `json:"session_id"`
+	}
+	_ = json.Unmarshal(args, &a)
+	return a.SessionID
 }

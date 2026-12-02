@@ -161,6 +161,7 @@ func mcpTools(env Env) []mcp.Tool {
 				}
 				return mcpRunStatus(ctx, env, a.RunID, a.Wait)
 			},
+			Lane: oneLane,
 		},
 		{
 			Name:        "sentinel_list_runs",
@@ -284,6 +285,7 @@ func mcpTools(env Env) []mcp.Tool {
 				}
 				return mcpSessionCall(ctx, env, a.SessionID, a.Token, a.Tool, a.Input, a.Call, a.Part)
 			},
+			Lane: sessionLane,
 		},
 		mcpPlanStatusTool(env, object, str),
 		mcpPlanRunTool(env, object, str),
@@ -306,6 +308,7 @@ func mcpTools(env Env) []mcp.Tool {
 				}
 				return mcpWaitingSessions(ctx, env, a.Wait)
 			},
+			Lane: oneLane,
 		},
 		{
 			Name:  "sentinel_instructions",
