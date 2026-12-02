@@ -190,3 +190,32 @@ func TestEveryRoleIsToldThatANewCallTakesNoCallNumber(t *testing.T) {
 		}
 	}
 }
+
+// Measured on 2026-12-02: a subagent died on an error of its model's API with
+// its session taken, the agent started no other, and the session waited 30
+// minutes. Every skill that starts subagents says to start another for the same
+// session, and every role stops on a session that is not, or no longer, its own.
+func TestASessionWhoseSubagentStoppedGoesToAnother(t *testing.T) {
+	for _, name := range instructionNames(attendRoles, "roles") {
+		served, err := instructionText("role", name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := strings.Join(strings.Fields(served), " ")
+		for _, code := range []string{"`relay_session_taken`", "`relay_session_not_yours`"} {
+			if !strings.Contains(text, code) {
+				t.Errorf("%s does not say what to do on %s", name, code)
+			}
+		}
+	}
+	for _, name := range []string{"attend", "plan", "verify", "verify-pr"} {
+		served, err := instructionText("skill", name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := strings.Join(strings.Fields(served), " ")
+		if !strings.Contains(text, "start another one for the same `session_id`") {
+			t.Errorf("skill %s does not start another subagent for a session whose subagent stopped", name)
+		}
+	}
+}
