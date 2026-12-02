@@ -7,6 +7,8 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.12] - 2026-12-02
+
 ### Added
 
 - `sentinel uninstall --yes` removes Sentinel from this machine: its containers,
@@ -21,6 +23,10 @@ Notable changes are listed here, following
   to run, as it is today: the command and the plugin are Apache-2.0, and the runtime
   runs from public images at no cost, with its source not published. They said the
   open edition was Apache-2.0 as a whole.
+- The README describes what runs today: Sentinel in Docker on your own computer, with
+  your coding agent sending it work, how to start and what it needs. It opened with
+  "the rest of this page is the planned design", and showed a runtime installed on a
+  server over ssh, which is not finished.
 
 ## [0.15.11] - 2026-12-02
 
