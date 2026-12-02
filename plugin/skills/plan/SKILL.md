@@ -1,6 +1,6 @@
 ---
 name: plan
-description: "Run or continue a plan of Sentinel's Architect with your own subagents: Sentinel starts one task of the plan at a time and your subagents answer its sessions, on the user's plan instead of a key. Use it when the user asks to run, continue or finish a Sentinel plan."
+description: "Run or continue a plan of Sentinel's Architect, a board of tasks made in Sentinel's panel, with your own subagents: Sentinel starts one task of the plan at a time and your subagents answer its sessions, on the user's Claude subscription instead of a key. Use it when the user asks to run, continue or finish a Sentinel plan. Not for one task the user describes: that is the verify skill."
 ---
 
 Call the `sentinel_instructions` tool with `kind` `skill` and `name` `plan`, and

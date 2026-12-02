@@ -1,6 +1,6 @@
 ---
 name: verify
-description: "Send the change you made in this repository to Sentinel, which runs the tests in its sandbox, has an independent QA and an adversarial QA check it, and opens a pull request. Use it when a change is ready, before you call it done, and when the user asks to verify, check or ship a change with Sentinel."
+description: "Send the change you made in this repository, or a task the user describes, to Sentinel, which runs the tests in its sandbox, has an independent QA and an adversarial QA check it, and opens a pull request. Use it when a change is ready, before you call it done, and when the user asks to verify, check or ship a change with Sentinel, or hands it a task."
 ---
 
 Call the `sentinel_instructions` tool with `kind` `skill` and `name` `verify`, and

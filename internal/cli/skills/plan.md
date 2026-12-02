@@ -3,7 +3,10 @@ each task in its sandbox, has a QA and reviewers that are not you check it and o
 pull request. It never merges. Here your own subagents answer the sessions of a task,
 one task at a time.
 
-1. Ask the user for the plan id if they did not give it: the panel shows it in the
+1. When the user gave you a task to do rather than a plan, this is not your skill:
+   hand the task to Sentinel as the verify skill says (call `sentinel_instructions`
+   with `kind` `skill` and `name` `verify`), and do not ask for a plan. Otherwise ask
+   the user for the plan id if they did not give it: the panel shows it in the
    address of the plan, after `/work/`.
 2. Call `sentinel_plan_status` with that id and tell the user where the plan is: its
    state, which tasks are done, which one is ready and which wait for a person. A task

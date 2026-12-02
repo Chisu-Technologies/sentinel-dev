@@ -219,3 +219,41 @@ func TestASessionWhoseSubagentStoppedGoesToAnother(t *testing.T) {
 		}
 	}
 }
+
+// Measured on 2026-12-02: a request to hand Sentinel a task, which said to use
+// "my Claude plan" for its sessions, started the plan skill; it asked for a plan
+// id and ended with no run. The descriptions call the subscription what it is,
+// and a task given to the plan skill goes to the verify skill.
+func TestATaskHandedToSentinelIsNotTakenForAPlan(t *testing.T) {
+	descriptions := map[string]string{}
+	for _, path := range pluginFiles(t, "skills/*/SKILL.md") {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n") {
+			if strings.HasPrefix(line, "description:") {
+				descriptions[filepath.Base(filepath.Dir(path))] = line
+			}
+		}
+	}
+	for name, description := range descriptions {
+		if strings.Contains(description, "the user's plan") {
+			t.Errorf("skill %s calls the user's subscription a plan: %s", name, description)
+		}
+	}
+	if !strings.Contains(descriptions["plan"], "Not for one task the user describes") {
+		t.Errorf("the plan skill does not say it is not for one task: %s", descriptions["plan"])
+	}
+	if !strings.Contains(descriptions["verify"], "a task the user describes") {
+		t.Errorf("the verify skill does not say it takes a task: %s", descriptions["verify"])
+	}
+	served, err := instructionText("skill", "plan")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Join(strings.Fields(served), " ")
+	if !strings.Contains(text, "this is not your skill: hand the task to Sentinel as the verify skill says") {
+		t.Errorf("the plan skill does not send a task it was given to the verify skill")
+	}
+}
