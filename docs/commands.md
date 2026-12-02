@@ -25,6 +25,7 @@
 | `sentinel session ["<what to do>"]` | Plan a change to the repository of this folder with the Architect of a Sentinel server, in the terminal, then run it as far as the mode allows. `--mode plan` (the default) talks the plan through and runs nothing; `--mode edit` asks before each task; `--mode auto` approves the plan and runs every task without asking. Type `/plan`, `/edit` or `/auto` to change the mode, `/quit` to leave: the plan stays on the server and `--plan <id>` continues it. It needs the sign-in of `sentinel login`: a key made in the panel cannot talk to the Architect, and approving or running a plan needs the person who approved that sign-in to be an admin. Sentinel never merges: each task ends in a pull request. |
 | `sentinel setup <destination>` | Run Sentinel on your server, over ssh: `sentinel up` there, with the GitHub CLI session of this machine. |
 | `sentinel stop --yes` | Stop every run of a Sentinel server and refuse new ones until the owner allows runs again in its panel. |
+| `sentinel uninstall --yes` | Remove Sentinel from this machine: its containers, volumes and networks in Docker, its folder with the data and the secrets, and the sign-in of this command. It cannot be undone; `sentinel backup` keeps a copy first. Without `--yes` it says what it would remove and removes nothing. The images, the command itself and what `sentinel agents` added stay, and it says how to remove them. |
 | `sentinel up --email <address>` | Run Sentinel on this machine, with Docker, and print a link to sign in to its panel. |
 | `sentinel update` | Replace this command with the latest release, after the same checks as the installer. `--check` only says whether there is one. |
 | `sentinel verify <pull request>` | Ask a Sentinel server to verify an existing pull request, wait, and print the verdict. |
@@ -169,7 +170,8 @@
   - Exit status: `0` on success, `1` when a check, the install or `sentinel up` on
     the server fails, `2` when the command line was wrong.
 - `sentinel down` stops what `sentinel up` started. It removes nothing: the next
-  `sentinel up` starts it again with the same data.
+  `sentinel up` starts it again with the same data. `sentinel uninstall --yes`
+  removes it.
   - Exit status of `sentinel up` and `sentinel down`: `0` on success, `1` when Docker is
     missing or stopped, a step fails or the first run has no `--email`, `2` when the
     command line was wrong.

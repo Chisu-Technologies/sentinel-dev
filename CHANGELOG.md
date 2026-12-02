@@ -7,6 +7,14 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+### Added
+
+- `sentinel uninstall --yes` removes Sentinel from this machine: its containers,
+  volumes and networks in Docker, Live View's included, its folder with the data and
+  the secrets, and the sign-in of this command. There was no way to: a reinstall
+  needed each of them removed by hand. Without `--yes` it removes nothing and says
+  how to keep a copy first.
+
 ### Changed
 
 - The README, the roadmap and "How it works" say what is open source and what is free

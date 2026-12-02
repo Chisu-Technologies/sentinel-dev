@@ -109,6 +109,7 @@ Commands:
   session [--mode <mode>]   Plan a change with the Architect, then run it (plan, edit, auto)
   setup <destination>       Run Sentinel on your server, over ssh
   stop --yes                Stop every run of a Sentinel server
+  uninstall --yes           Remove Sentinel and its data from this machine
   up                        Run Sentinel on this machine, with Docker
   update [--check]          Replace this command with the latest release
   verify <pull request>     Ask a Sentinel server to verify a pull request
@@ -149,6 +150,8 @@ func Run(ctx context.Context, args []string, env Env) int {
 		return runDoctor(ctx, rest, env)
 	case "down":
 		return runDown(ctx, rest, env)
+	case "uninstall":
+		return runUninstall(ctx, rest, env)
 	case "up":
 		return runUp(ctx, rest, env)
 	case "login":
