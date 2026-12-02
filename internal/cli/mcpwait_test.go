@@ -7,8 +7,10 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -60,6 +62,14 @@ func newWaitServer(t *testing.T, endAt int, sessions func(look int) string) *wai
 }
 
 func nobodyWaits(int) string { return `[]` }
+
+var sessionsMade atomic.Int64
+
+// newSessionID names a session no test has used: the command remembers, for
+// the life of the process, the sessions it has listed.
+func newSessionID() string {
+	return "S-wait-" + strconv.FormatInt(sessionsMade.Add(1), 10)
+}
 
 // wholeWait is the pauses of a wait that nothing ends: 16 looks, 3 seconds
 // apart, so that a call stays under a minute.
@@ -131,11 +141,12 @@ func TestRunStatusAskedToWaitAnswersWhenTheRunEnds(t *testing.T) {
 }
 
 func TestRunStatusAskedToWaitAnswersWhenANewSessionWaitsAndNotAgainForIt(t *testing.T) {
+	session := newSessionID()
 	w := newWaitServer(t, 0, func(look int) string {
 		if look <= 2 {
 			return `[]`
 		}
-		return `[{"id":"S-wait-run","run_id":"R1","story_id":"T1","role":"qa"}]`
+		return `[{"id":"` + session + `","run_id":"R1","story_id":"T1","role":"qa"}]`
 	})
 
 	text, isError, pauses := waitCall(t, w, "sentinel_run_status", `{"run_id":"R1","wait":true}`)
@@ -144,7 +155,7 @@ func TestRunStatusAskedToWaitAnswersWhenANewSessionWaitsAndNotAgainForIt(t *test
 		t.Fatalf("the tool refused to wait: %s", text)
 	}
 	status, waiting := runStatusOf(t, text)
-	if status != "running" || len(waiting) != 1 || waiting[0] != "S-wait-run" || pauses != 2 {
+	if status != "running" || len(waiting) != 1 || waiting[0] != session || pauses != 2 {
 		t.Errorf("answered %q with %v after %d pauses, want the session after 2", status, waiting, pauses)
 	}
 
@@ -157,11 +168,12 @@ func TestRunStatusAskedToWaitAnswersWhenANewSessionWaitsAndNotAgainForIt(t *test
 }
 
 func TestWaitingSessionsAskedToWaitAnswersWhenANewSessionWaits(t *testing.T) {
+	session := newSessionID()
 	w := newWaitServer(t, 0, func(look int) string {
 		if look <= 3 {
 			return `[]`
 		}
-		return `[{"id":"S-wait-list","run_id":"R9","story_id":"T1","role":"implementer"}]`
+		return `[{"id":"` + session + `","run_id":"R9","story_id":"T1","role":"implementer"}]`
 	})
 
 	text, isError, pauses := waitCall(t, w, "sentinel_waiting_sessions", `{"wait":true}`)
@@ -169,7 +181,7 @@ func TestWaitingSessionsAskedToWaitAnswersWhenANewSessionWaits(t *testing.T) {
 	if isError {
 		t.Fatalf("the tool refused to wait: %s", text)
 	}
-	if !strings.Contains(text, `"S-wait-list"`) || pauses != 3 {
+	if !strings.Contains(text, `"`+session+`"`) || pauses != 3 {
 		t.Errorf("answered after %d pauses, want the session after 3: %s", pauses, text)
 	}
 }
