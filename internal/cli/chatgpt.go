@@ -136,19 +136,8 @@ func openInBrowser(ctx context.Context, env Env, page string) {
 	_, _ = env.Runner.Run(ctx, command)
 }
 
-func chatgptHostPath(env Env) (string, error) {
-	if env.ConfigDir == "" {
-		return "", errNoConfigDir
-	}
-	return filepath.Join(env.ConfigDir, "sentinel", "chatgpt.json"), nil
-}
-
 func loadChatGPTHost(env Env) (chatgptHost, string, error) {
-	path, err := chatgptHostPath(env)
-	if err != nil {
-		return chatgptHost{}, "", err
-	}
-	data, err := os.ReadFile(path)
+	data, path, err := readSignInFile(env, "chatgpt.json")
 	if errors.Is(err, fs.ErrNotExist) {
 		return chatgptHost{}, path, nil
 	}

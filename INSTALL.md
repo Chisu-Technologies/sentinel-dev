@@ -73,10 +73,23 @@ sentinel login --url http://localhost:8080
 It prints a code and a page. Ask the person to open the page, check that it shows the
 same code and approve it. The command finishes by itself.
 
-## 5. Give Sentinel a model for its QA and adversarial QA
+## 5. Add the repository
 
-Sentinel's QA and adversarial QA need a model of their own. Ask the person which one:
+Sentinel works only on the repositories added to it, and a new installation has none.
+Ask the person which repository they want Sentinel to work on. They add it themselves
+in the panel, under Settings › Repositories (http://localhost:8080/config?tab=repos):
+the list there has every repository their GitHub CLI session reaches. Wait until they
+say it is added.
 
+## 6. Give Sentinel a model for its QA and adversarial QA
+
+Sentinel's QA and adversarial QA need a model. Ask the person which one:
+
+- **Claude Code, on the plan they already use, with no key:** nothing to set up here.
+  With the plugin of the next step, Claude Code answers the QA and the adversarial QA
+  of what it sends with its own subagents. For what the person starts from the panel
+  to be answered the same way, they turn on "Your coding agent" in the panel, under
+  Settings › Model access.
 - **Their ChatGPT plan, with no API key:** they run `sentinel login --chatgpt` and sign
   in to ChatGPT in their browser.
 - **A model on this computer** (Ollama, LM Studio, vLLM):
@@ -84,16 +97,10 @@ Sentinel's QA and adversarial QA need a model of their own. Ask the person which
   `sentinel models add ollama http://localhost:11434/v1`.
 - **An API key:** the person adds it themselves in the panel, Settings › Model access.
 
-## 6. Connect the agents on this computer
+## 7. Connect the agents on this computer
 
-```bash
-sentinel agents
-```
-
-It adds Sentinel to Claude Code, Codex (also the Codex and ChatGPT desktop apps, which
-share its configuration), Gemini CLI, Cursor and the Claude desktop app, keeping a
-copy of each file it changes. For Claude Code, the Sentinel plugin also teaches it when
-to use Sentinel:
+If Claude Code is on this computer (`claude --version` answers), install the Sentinel
+plugin first. It brings Sentinel's tools and teaches Claude Code when to use them:
 
 ```bash
 claude plugin marketplace add Chisu-Technologies/sentinel-dev
@@ -103,7 +110,18 @@ claude plugin marketplace add Chisu-Technologies/sentinel-dev
 claude plugin install sentinel@chisu-sentinel
 ```
 
-## 7. Check it and hand over
+Then:
+
+```bash
+sentinel agents
+```
+
+It adds Sentinel to Codex (also the Codex and ChatGPT desktop apps, which share its
+configuration), Gemini CLI, Cursor and the Claude desktop app, keeping a copy of each
+file it changes. A Claude Code that has the plugin is left as it is; one without it
+gets Sentinel's tools alone.
+
+## 8. Check it and hand over
 
 ```bash
 sentinel doctor

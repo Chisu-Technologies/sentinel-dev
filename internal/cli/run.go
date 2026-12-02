@@ -148,7 +148,7 @@ func runTask(ctx context.Context, env Env, client *server.Client, task string, p
 		Frontend:          by.Frontend,
 	})
 	if err != nil {
-		return fail("%v", err)
+		return fail("%v", startRefusal(client, pkg.Repository, err))
 	}
 	return followRun(ctx, env, client, run, runResult{
 		Task:       task,

@@ -195,8 +195,17 @@ func mcpSessionCall(ctx context.Context, env Env, id, token, tool string, input 
 		}
 		return mcpJSON(calledPart{Status: "answered", Call: call, Result: text, Part: part, Parts: of, Next: nextResult(call, part, of)})
 	}
-	if (tool == "") == (call == 0) {
-		return mcp.Result{Text: "give either the tool to call, or the number of a call that said running", IsError: true}
+	// An agent that numbers its own calls sends both, and "give either" did not
+	// tell it which to leave out: one adversarial QA sent the same request eight
+	// times. Each refusal says what this request had.
+	switch {
+	case tool != "" && call != 0:
+		return mcp.Result{Text: "a new call takes the tool and its input, and no call number: Sentinel numbers each call and " +
+			"answers with its number. A call number, with no tool, asks again for the answer of a call that said running. " +
+			"This request has both: send it again without call", IsError: true}
+	case tool == "" && call == 0:
+		return mcp.Result{Text: "give either the tool to call, with its input, or the number of a call that said running: " +
+			"this request has neither", IsError: true}
 	}
 	client, failed := mcpClient(env)
 	if failed != nil {

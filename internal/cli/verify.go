@@ -191,7 +191,7 @@ func verify(ctx context.Context, env Env, client *server.Client, pr pullRequest,
 
 	run, err := client.StartVerify(ctx, server.StartRequest{Repository: pr.Repository, PullNumber: pr.Number, BaseRef: base, QAByAgent: qaByAgent})
 	if err != nil {
-		return fail("%v", err)
+		return fail("%v", startRefusal(client, pr.Repository, err))
 	}
 	status := client.Clean(run.Status, 64)
 	fmt.Fprintf(env.Stderr, "Run %s created (%s).\n", run.ID, status)

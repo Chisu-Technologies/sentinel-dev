@@ -152,6 +152,10 @@ func New(rawURL, key string, httpClient *http.Client, userAgent string) (*Client
 // Host is the host (and port, if any) of the server.
 func (c *Client) Host() string { return c.host }
 
+// Base is the address of the server, without a trailing slash. ParseURL
+// refused one that carried a user name, a password or a query.
+func (c *Client) Base() string { return c.base }
+
 // Clean makes a string from the server fit to print: control characters
 // removed, the key replaced if the server echoed it, cut to limit characters.
 // Characters are stripped before the key is searched for, so a key split by
