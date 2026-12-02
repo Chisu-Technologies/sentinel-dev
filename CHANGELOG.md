@@ -7,6 +7,11 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+### Fixed
+
+- `sentinel logout` names the file it removed. On Windows, when the only sign-in was
+  one written before 0.15.9, it named the file of the home folder, which did not exist.
+
 ## [0.15.9] - 2026-12-02
 
 ### Fixed

@@ -126,22 +126,29 @@ func saveCredentials(env Env, creds credentials) (string, error) {
 }
 
 // removeCredentials deletes the saved sign-in, the one in the former place
-// too; ok=false when there was none.
+// too; ok=false when there was none. path is the file that was removed, so
+// what `logout` prints is where the sign-in was.
 func removeCredentials(env Env) (path string, ok bool, err error) {
 	path, former, err := signInFile(env, "credentials.json")
 	if err != nil {
 		return "", false, err
 	}
+	removed := ""
 	for _, file := range []string{path, former} {
 		if file == "" {
 			continue
 		}
 		switch err := os.Remove(file); {
 		case err == nil:
-			ok = true
+			if removed == "" {
+				removed = file
+			}
 		case !errors.Is(err, fs.ErrNotExist):
-			return file, ok, err
+			return file, removed != "", err
 		}
 	}
-	return path, ok, nil
+	if removed == "" {
+		return path, false, nil
+	}
+	return removed, true, nil
 }
