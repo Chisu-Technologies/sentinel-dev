@@ -22,8 +22,14 @@ func runResume(ctx context.Context, args []string, env Env) int {
 	timeout := fs.Duration("timeout", 2*time.Hour, "how long to wait for the run to end, such as 90m")
 	base := fs.String("base", "", "the branch the pull request targets, for a run whose server did not keep it")
 	reply := fs.String("reply", "", "what you answer to the question the run was paused with, or what changes in the task")
-	if code := parse(fs, args, env, "resume [--reply <text>] [--budget <usd>] [--json] [--no-wait] [--timeout <duration>] [--base <branch>] <run id>"); code >= 0 {
+	qaByAgent := fs.Bool("qa-by-agent", false, "the implementer, the QA and the reviewers are answered by the coding agent that resumes the run, with its own subagents (Claude Code's sentinel plugin)")
+	supervisorByAgent := fs.Bool("supervisor-by-agent", false, "with --qa-by-agent: that agent answers the task's supervisor too")
+	if code := parse(fs, args, env, "resume [--reply <text>] [--budget <usd>] [--json] [--no-wait] [--timeout <duration>] [--base <branch>] [--qa-by-agent [--supervisor-by-agent]] <run id>"); code >= 0 {
 		return code
+	}
+	if *supervisorByAgent && !*qaByAgent {
+		fmt.Fprintln(env.Stderr, "sentinel resume: --supervisor-by-agent goes with --qa-by-agent: an agent answers the supervisor only with the rest of the run's sessions")
+		return ExitUsage
 	}
 	if fs.NArg() != 1 {
 		fmt.Fprintln(env.Stderr, "sentinel resume takes the run id as one argument, for example: sentinel resume run-7")
@@ -85,7 +91,10 @@ func runResume(ctx context.Context, args []string, env Env) int {
 		}
 	}
 
-	run, err := client.StartResume(ctx, server.ResumeRequest{Paused: paused, BudgetUSD: *budget, BaseRef: *base, Reply: answer})
+	run, err := client.StartResume(ctx, server.ResumeRequest{
+		Paused: paused, BudgetUSD: *budget, BaseRef: *base, Reply: answer,
+		QAByAgent: *qaByAgent, SupervisorByAgent: *supervisorByAgent,
+	})
 	if err != nil {
 		var apiErr *server.APIError
 		if errors.As(err, &apiErr) && apiErr.Code == "resume_run_not_paused" {

@@ -264,3 +264,59 @@ func TestResumeOfARunThatCannotBeContinuedSaysWhy(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+// Measured on 2026-12-02: a run answered by the user's agent stopped because a
+// session was not answered in time. `sentinel resume` started the run that
+// continues it, and that run ended in 40 seconds with "inference gateway request
+// failed (no_eligible_model)": nothing had told the server who answers it.
+func TestResumeSaysThatTheAgentAnswersTheRunThatContinues(t *testing.T) {
+	s := newResumeServer(t, "run-1")
+
+	got := command(t, s.vars(), noSleep, "resume", "--qa-by-agent", "--supervisor-by-agent", "--no-wait", "run-1")
+
+	if got.code != ExitOK {
+		t.Fatalf("got %+v", got)
+	}
+	if s.start["resume_run_id"] != "run-1" || s.start["qa_runner"] != "agent" || s.start["supervisor_runner"] != "agent" {
+		t.Errorf("the request does not say who answers: %v", s.start)
+	}
+}
+
+func TestResumeTheSupervisorIsAnsweredOnlyWithTheRestOfTheSessions(t *testing.T) {
+	s := newResumeServer(t, "run-1")
+
+	got := command(t, s.vars(), noSleep, "resume", "--supervisor-by-agent", "run-1")
+
+	if got.code != ExitUsage || !strings.Contains(got.stderr, "--supervisor-by-agent goes with --qa-by-agent") || s.sent() != "" {
+		t.Errorf("got %+v, sent %q", got, s.sent())
+	}
+}
+
+func TestTheAgentContinuesARunThatStoppedAndSaysItAnswersIt(t *testing.T) {
+	s := newResumeServer(t, "run-1")
+
+	answers, _ := mcpSession(t, s.vars(),
+		call(1, "sentinel_resume_run", `{"run_id":"run-1","qa_by_you":true,"supervisor_by_you":true}`))
+
+	text, isError := toolText(t, answers["1"])
+	if isError || !strings.Contains(text, `"run-2"`) {
+		t.Fatalf("the tool did not answer with the run that continues: %s", text)
+	}
+	if s.start["resume_run_id"] != "run-1" || s.start["qa_runner"] != "agent" || s.start["supervisor_runner"] != "agent" {
+		t.Errorf("the request does not say who answers: %v", s.start)
+	}
+}
+
+// Guard: a resume that says nothing names nobody, and the server decides.
+func TestResumeWithoutTheFlagsNamesNobody(t *testing.T) {
+	s := newResumeServer(t, "run-1")
+
+	got := command(t, s.vars(), noSleep, "resume", "--no-wait", "run-1")
+
+	if got.code != ExitOK {
+		t.Fatalf("got %+v", got)
+	}
+	if _, named := s.start["qa_runner"]; named {
+		t.Errorf("the request names who answers: %v", s.start)
+	}
+}

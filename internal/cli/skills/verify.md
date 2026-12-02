@@ -38,8 +38,12 @@ never merges.
 4. Tell the user what Sentinel reports, exactly: the final status, the pull request
    link, the QA verdict, the tests that passed out of the total, and the cost.
 5. When the run is `blocked` or the verdict is not approved, read what Sentinel says
-   in its status, fix that in the folder, and send it again. Never merge the pull
-   request yourself: merging is the user's decision.
+   in its status. When it stopped because a session was not answered in time
+   (`agent_did_not_answer`), or at a limit, call `sentinel_resume_run` with its id,
+   `qa_by_you: true` and `supervisor_by_you: true`: the run that continues it starts
+   from the work it kept, and you follow it as in step 3. Otherwise fix what it says
+   in the folder and send it again. Never merge the pull request yourself: merging is
+   the user's decision.
 
 If the `sentinel_*` tools are missing, Sentinel is not set up on this computer: tell
 the user to install it (see https://github.com/Chisu-Technologies/sentinel-dev) and

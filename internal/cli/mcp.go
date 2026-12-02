@@ -232,6 +232,45 @@ func mcpTools(env Env) []mcp.Tool {
 			},
 		},
 		{
+			Name:  "sentinel_resume_run",
+			Title: "Continue a run that stopped",
+			Description: "Continue a run that ended blocked or paused, from the work it kept: a session nobody answered in time, " +
+				"a limit it reached, or a question it asked, which reply answers. Returns the id of the run that continues it, at once: " +
+				"follow that one with sentinel_run_status. Pass qa_by_you and supervisor_by_you as you did for the run it continues: " +
+				"a run that continues another does not keep who answered it.",
+			InputSchema: object(map[string]any{
+				"run_id":            runID,
+				"reply":             str("What you answer to the question the run was paused with, or what changes in the task."),
+				"qa_by_you":         qaByYou,
+				"supervisor_by_you": supervisorByYou,
+			}, "run_id"),
+			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
+				var a struct {
+					RunID           string `json:"run_id"`
+					Reply           string `json:"reply"`
+					QAByYou         bool   `json:"qa_by_you"`
+					SupervisorByYou bool   `json:"supervisor_by_you"`
+				}
+				if r, ok := mcpArgs(raw, &a); !ok {
+					return r
+				}
+				if a.SupervisorByYou && !a.QAByYou {
+					return mcp.Result{Text: "supervisor_by_you needs qa_by_you: you answer the supervisor only with the rest of the run's sessions", IsError: true}
+				}
+				argv := []string{"resume", "--json", "--no-wait"}
+				if a.Reply != "" {
+					argv = append(argv, "--reply", a.Reply)
+				}
+				if a.QAByYou {
+					argv = append(argv, "--qa-by-agent")
+				}
+				if a.SupervisorByYou {
+					argv = append(argv, "--supervisor-by-agent")
+				}
+				return mcpCommand(ctx, env, append(argv, "--", a.RunID))
+			},
+		},
+		{
 			Name:  "sentinel_session_open",
 			Title: "Open a session of a run",
 			Description: "Take one session a run waits for you to answer, as a subagent of your own. Returns your token, " +
