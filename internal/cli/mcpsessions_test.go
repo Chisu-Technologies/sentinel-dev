@@ -158,3 +158,44 @@ func TestACallThatNamesAToolAndACallNumberIsToldWhichToLeaveOut(t *testing.T) {
 		t.Errorf("a refused request reached the server: %v", s.bodies)
 	}
 }
+
+// Measured on 2026-12-02: an implementer asked its supervisor at 09:30:05. The
+// agent's question about waiting sessions, sent at 09:30:43, was answered at
+// 09:34:53, when the implementer's call gave up waiting: the server answered one
+// call at a time, and the supervisor's answer had to pass through it too.
+func TestASessionThatWaitsForAnotherDoesNotKeepItsAnswerBehind(t *testing.T) {
+	answered := make(chan struct{})
+	var once sync.Once
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/org/agent-sessions/IMPL/call":
+			// Sentinel answers the implementer when its supervisor has answered.
+			select {
+			case <-answered:
+				io.WriteString(w, `{"status":"answered","call":1,"result":{"messages":[{"role":"tool","content":"the supervisor answered"}]}}`)
+			case <-time.After(2 * time.Second):
+				io.WriteString(w, `{"status":"answered","call":1,"result":{"messages":[{"role":"tool","content":"nobody answered"}]}}`)
+			}
+		case "/api/org/agent-sessions/SUP/call":
+			once.Do(func() { close(answered) })
+			io.WriteString(w, `{"status":"done","call":1}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	vars := map[string]string{"SENTINEL_URL": srv.URL, "SENTINEL_API_KEY": verifyKey}
+
+	answers, _ := mcpSession(t, vars,
+		call(1, "sentinel_session_call", `{"session_id":"IMPL","token":"tok-123456789012345","tool":"ask_supervisor","input":{"message":"which way?"}}`),
+		call(2, "sentinel_session_call", `{"session_id":"SUP","token":"tok-223456789012345","tool":"submit_answer","input":{"text":"that way"}}`),
+	)
+
+	asked, isError := toolText(t, answers["1"])
+	if isError || !strings.Contains(asked, "the supervisor answered") {
+		t.Errorf("the implementer's call ended before its supervisor could answer: %s", asked)
+	}
+	if answer, isError := toolText(t, answers["2"]); isError || !strings.Contains(answer, `"done"`) {
+		t.Errorf("the supervisor's answer: %s", answer)
+	}
+}

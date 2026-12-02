@@ -7,8 +7,10 @@ every tool in its sandbox and decides by its own rules. It never merges.
    start tasks from the panel. This needs "Your coding agent" turned on in the
    panel's Settings, under Model access; if nothing ever waits, tell the user to check
    it.
-2. Call `sentinel_waiting_sessions` about once a minute. It lists every session that
-   waits, each with its `id`, its `run_id` and its `role`.
+2. Call `sentinel_waiting_sessions` with `wait` true, again and again. It lists every
+   session that waits, each with its `id`, its `run_id` and its `role`, and answers
+   when a new one waits, and after about 50 seconds otherwise. Do not end your turn
+   between two calls: nobody else answers the sessions.
 3. For each session listed that you have not started a subagent for, start one
    subagent in the background and give it the `session_id`: `sentinel-supervisor` for
    the role `supervisor`, `sentinel-qa` for `qa`, `sentinel-reviewer-a` for

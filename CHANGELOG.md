@@ -7,6 +7,24 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.10] - 2026-12-02
+
+### Fixed
+
+- A subagent that asks its supervisor is answered at once. `sentinel mcp` answered
+  one call at a time, and one agent starts several subagents on it: the call of an
+  implementer that waited for its supervisor kept the supervisor's own calls behind it
+  until it gave up, four minutes later, and then again. The calls that can wait now
+  run beside the others; the calls of one session keep their order.
+- The agent that sends a run stays until it ends. `sentinel_run_status` and
+  `sentinel_waiting_sessions` take `wait`: they answer when the run ends or a new
+  session waits for the agent, and after about 50 seconds otherwise, and the skills of
+  the plugin ask for it. They said "about once a minute", which an agent has no way to
+  do: one asked 70 times in the 11 minutes of a run, and three of five ended their
+  turn while their run was going.
+- `sentinel logout` names the file it removed. On Windows, when the only sign-in was
+  one written before 0.15.9, it named the file of the home folder, which did not exist.
+
 ## [0.15.9] - 2026-12-02
 
 ### Fixed

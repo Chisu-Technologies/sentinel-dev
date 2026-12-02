@@ -95,6 +95,24 @@ func TestOnWindowsLogoutRemovesTheSignInOfBothPlaces(t *testing.T) {
 	}
 }
 
+// Measured on 2026-12-02: the only sign-in was the one written before, in the
+// configuration folder, and logout said it had removed the file of the home
+// folder, which did not exist.
+func TestOnWindowsLogoutNamesTheFileItRemoved(t *testing.T) {
+	appData, home := t.TempDir(), t.TempDir()
+	before := filepath.Join(appData, "sentinel", "credentials.json")
+	writeSignIn(t, before, "https://sentinel.example.com")
+
+	got := signInCommand("windows", appData, home, "logout")
+
+	if got.code != ExitOK || exists(before) {
+		t.Fatalf("got %+v, the sign-in is left: %v", got, exists(before))
+	}
+	if !strings.Contains(got.stdout, "Removed "+before) {
+		t.Errorf("stdout names another file: %s", got.stdout)
+	}
+}
+
 func TestOnWindowsTheChatGPTRecordIsWrittenInTheHomeFolder(t *testing.T) {
 	appData, home := t.TempDir(), t.TempDir()
 	before := filepath.Join(appData, "sentinel", "chatgpt.json")
