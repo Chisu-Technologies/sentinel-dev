@@ -118,13 +118,18 @@ repositorio en el que estás, y muestra el veredicto; mira los
 
 | Edición | Para quién | Se paga con |
 | --- | --- | --- |
-| Abierta | Una persona o un equipo pequeño, en su propio servidor y con sus propias llaves de modelo | Nada; Apache-2.0 |
+| Abierta | Una persona o un equipo pequeño, en su propio servidor y con sus propias llaves de modelo | Nada |
 | Alojada | Quien no quiere operar un servidor | Una suscripción |
 | Teams | Varios servidores, inicio de sesión único, auditoría, una bóveda central de llaves y límites por equipo | Una licencia anual |
 | Enterprise | En tus instalaciones o en nube privada, también sin acceso a internet | Un contrato |
 
 El QA, las corridas duraderas y la prohibición de hacer merge forman parte de la
 edición abierta. Las ediciones de pago están previstas y no están en este repositorio.
+
+En la edición abierta, el comando `sentinel` y el plugin de Claude Code, que son este
+repositorio, son Apache-2.0. El motor que arrancan, con su panel, su API, su worker y
+su sandbox, funciona sin coste desde imágenes públicas. Su código no está publicado;
+si lo estará, no está decidido todavía.
 
 ## Qué sale de tu máquina
 
@@ -158,8 +163,9 @@ mínimo medido todavía.
 
 ## Licencia y contribuciones
 
-Apache-2.0; mira [LICENSE](LICENSE), [NOTICE](NOTICE) y
-[THIRD_PARTY-NOTICES.md](THIRD_PARTY-NOTICES.md). Las vulnerabilidades se reportan en
+Este repositorio es Apache-2.0; mira [LICENSE](LICENSE), [NOTICE](NOTICE) y
+[THIRD_PARTY-NOTICES.md](THIRD_PARTY-NOTICES.md). Las imágenes del motor se usan sin
+coste, y su código no está en este repositorio. Las vulnerabilidades se reportan en
 privado como explica [SECURITY.md](SECURITY.md). Las contribuciones necesitan la firma
 DCO; mira [CONTRIBUTING.md](CONTRIBUTING.md) y el
 [código de conducta](CODE_OF_CONDUCT.md).

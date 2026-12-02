@@ -87,8 +87,9 @@ stretch: when one brought nothing new, it pauses the task and asks you.
 | Part | Where | License |
 | --- | --- | --- |
 | `sentinel`, the command | This repository | Apache-2.0 |
-| The runtime: API, orchestrator, gateway, sandbox, QA, PolicyGate | Published with the first release | Apache-2.0 |
+| The runtime: API, orchestrator, gateway, sandbox, QA, PolicyGate | Public images, free to run | Source not published |
 | Hosted, Teams and Enterprise editions | Not in this repository | Commercial |
 
-Whatever runs on your laptop or on your server is open. What is paid is running it for
-you, and what a team or a company needs on top.
+Whatever runs on your laptop or on your server is free to run. The command is open
+source; the source of the runtime is not published, and whether it will be is not yet
+decided. What is paid is running it for you, and what a team or a company needs on top.
