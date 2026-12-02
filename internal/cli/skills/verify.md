@@ -18,9 +18,12 @@ never merges.
    change is to a web frontend, what a person sees in a browser, also pass
    `frontend: true`: its implementer and QA then get a preview of the app and a
    browser to check it in.
-3. It returns a run id at once. Call `sentinel_run_status` with that id about once a
-   minute until the run ends (`completed`, `blocked`, `failed`, `stopped` or
-   `cancelled`). Do not start a second run for the same change while one is going.
+3. It returns a run id at once. Call `sentinel_run_status` with that id and `wait`
+   true, again and again, until the run ends (`completed`, `blocked`, `failed`,
+   `stopped` or `cancelled`). Each call answers when the run ends or a new session
+   waits for you, and after about 50 seconds otherwise. Do not end your turn while the
+   run is going: nobody else answers its sessions. Do not start a second run for the
+   same change while one is going.
    When the status lists sessions under `waiting_for_your_agent`, start one subagent
    per session, all at once, and give each its `session_id`: `sentinel-supervisor`
    for the role `supervisor`, `sentinel-qa` for `qa`, `sentinel-reviewer-a` for

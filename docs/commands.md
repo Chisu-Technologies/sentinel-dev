@@ -275,7 +275,7 @@ argument `mcp`. The server it reaches is the one of `sentinel login`, or
 | --- | --- |
 | `sentinel_verify_pull_request` | Verify a pull request of the repository in the agent's folder. Returns the run id at once. |
 | `sentinel_run_task` | Send a task with the work in the agent's folder that is not on GitHub yet. Returns the run id at once. |
-| `sentinel_run_status` | Where a run is and, once it ends, its pull request, verdict, tests and cost. Read-only. |
+| `sentinel_run_status` | Where a run is and, once it ends, its pull request, verdict, tests and cost. With `wait` true it answers when the run ends or a new session waits for the agent, and after about 50 seconds otherwise. Read-only. |
 | `sentinel_plan_status` | Where a plan of the Architect is: its tasks with their state, which are ready to run, their runs and pull requests, and the sessions that wait for the agent. Read-only. |
 | `sentinel_plan_run` | Start the tasks of an approved plan that you name, or the first ready one. A task assigned to a person is approved by the person in the panel; this tool never approves it. |
 | `sentinel_list_runs` | The latest runs. Read-only. |
@@ -284,7 +284,7 @@ argument `mcp`. The server it reaches is the one of `sentinel login`, or
 | `sentinel_stop_run` | Stop one run that has not ended. |
 | `sentinel_session_open` | Take one supervisor, implementer, QA or adversarial QA session a run waits for your agent to answer: the token, the instructions and the only tools the subagent may call. |
 | `sentinel_session_call` | Call one tool of that session; Sentinel runs it in its sandbox. |
-| `sentinel_waiting_sessions` | Every session on this Sentinel that waits for the agent to answer, whoever started the work, the panel included; each is taken with `sentinel_session_open`. Read-only. |
+| `sentinel_waiting_sessions` | Every session on this Sentinel that waits for the agent to answer, whoever started the work, the panel included; each is taken with `sentinel_session_open`. With `wait` true it answers when a new session waits, and after about 50 seconds otherwise. Read-only. |
 | `sentinel_instructions` | The full instructions of one of the plugin's subagents (`kind` `role`) or skills (`kind` `skill`), as the installed `sentinel` serves them, with its version; long ones come in parts. Needs no server and no sign-in. Read-only. |
 
 With `qa_by_you: true` (`--qa-by-agent` on `sentinel verify` and `sentinel run`), the

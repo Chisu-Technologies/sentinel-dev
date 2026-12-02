@@ -1,8 +1,10 @@
 1. Call the `sentinel_verify_pull_request` tool with the pull request's number or URL
    in `pull_request`, and `qa_by_you: true`. Pass `base` only when it targets a
    branch other than the repository's default.
-2. It returns a run id at once. Call `sentinel_run_status` with that id about once a
-   minute until the run ends. When the status lists sessions under
+2. It returns a run id at once. Call `sentinel_run_status` with that id and `wait`
+   true, again and again, until the run ends: each call answers when the run ends or a
+   new session waits for you, and after about 50 seconds otherwise. Do not end your
+   turn while the run is going. When the status lists sessions under
    `waiting_for_your_agent`, start one subagent per session, all at once, with its
    `session_id`: `sentinel-qa` for `qa`, `sentinel-reviewer-a` for `reviewer-a`,
    `sentinel-reviewer-b` for `reviewer-b`. The adversarial QA is the session with the

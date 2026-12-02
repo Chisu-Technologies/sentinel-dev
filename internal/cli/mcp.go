@@ -141,19 +141,25 @@ func mcpTools(env Env) []mcp.Tool {
 		{
 			Name:  "sentinel_run_status",
 			Title: "Status of a run",
-			Description: "Where a run is, and once it ends its pull request, verdict, tests and cost. It does not wait. " +
+			Description: "Where a run is, and once it ends its pull request, verdict, tests and cost. It answers at once. " +
+				"With wait true it answers when the run ends or a new session waits for you, and after about 50 seconds otherwise: " +
+				"call it again with wait true until the run ends, and do not end your turn before. " +
 				"When the run waits for you to answer its supervisor, implementer, QA or reviewers, waiting_for_your_agent lists those sessions. " +
 				"A session that is being answered can make the run open another one, so keep asking while your subagents work.",
-			InputSchema: object(map[string]any{"run_id": runID}, "run_id"),
-			ReadOnly:    true,
+			InputSchema: object(map[string]any{
+				"run_id": runID,
+				"wait":   map[string]any{"type": "boolean", "description": "Wait for the run to end or for a new session to wait for you, about 50 seconds at most."},
+			}, "run_id"),
+			ReadOnly: true,
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
 				var a struct {
 					RunID string `json:"run_id"`
+					Wait  bool   `json:"wait"`
 				}
 				if r, ok := mcpArgs(raw, &a); !ok {
 					return r
 				}
-				return mcpRunStatus(ctx, env, a.RunID)
+				return mcpRunStatus(ctx, env, a.RunID, a.Wait)
 			},
 		},
 		{
@@ -285,15 +291,20 @@ func mcpTools(env Env) []mcp.Tool {
 			Name:  "sentinel_waiting_sessions",
 			Title: "List the sessions that wait for you",
 			Description: "Every session on this Sentinel that waits for your agent to answer, whoever started the work, " +
-				"the panel included. Each one is taken with sentinel_session_open.",
-			InputSchema: object(map[string]any{}),
-			ReadOnly:    true,
+				"the panel included. Each one is taken with sentinel_session_open. It answers at once. With wait true it answers " +
+				"when a new session waits, and after about 50 seconds otherwise.",
+			InputSchema: object(map[string]any{
+				"wait": map[string]any{"type": "boolean", "description": "Wait for a new session to wait for you, about 50 seconds at most."},
+			}),
+			ReadOnly: true,
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {
-				var a struct{}
+				var a struct {
+					Wait bool `json:"wait"`
+				}
 				if r, ok := mcpArgs(raw, &a); !ok {
 					return r
 				}
-				return mcpWaitingSessions(ctx, env)
+				return mcpWaitingSessions(ctx, env, a.Wait)
 			},
 		},
 		{
@@ -366,7 +377,7 @@ type storyStatus struct {
 	BlockedDetail *string `json:"blocked_detail,omitempty"`
 }
 
-func mcpRunStatus(ctx context.Context, env Env, id string) mcp.Result {
+func mcpRunStatus(ctx context.Context, env Env, id string, wait bool) mcp.Result {
 	if !server.ValidRunID(id) {
 		return mcp.Result{Text: "that is not a run id", IsError: true}
 	}
@@ -380,6 +391,22 @@ func mcpRunStatus(ctx context.Context, env Env, id string) mcp.Result {
 	run, err := client.Run(ctx, id)
 	if err != nil {
 		return mcp.Result{Text: err.Error(), IsError: true}
+	}
+	// A wait looks only at what ends it; the rest is read once, at the end.
+	for looks := 1; wait && looks < statusWaitPolls && !server.IsTerminal(run.Status); looks++ {
+		pending, err := client.AgentSessions(ctx, id)
+		if err != nil {
+			return mcp.Result{Text: err.Error(), IsError: true}
+		}
+		if toldSessions.hasNew(pending) {
+			break
+		}
+		if err := statusPause(ctx, env); err != nil {
+			return mcp.Result{Text: err.Error(), IsError: true}
+		}
+		if run, err = client.Run(ctx, id); err != nil {
+			return mcp.Result{Text: err.Error(), IsError: true}
+		}
 	}
 	stories, err := client.Stories(ctx, id)
 	if err != nil {
@@ -403,6 +430,7 @@ func mcpRunStatus(ctx context.Context, env Env, id string) mcp.Result {
 	if err != nil {
 		return mcp.Result{Text: err.Error(), IsError: true}
 	}
+	toldSessions.tell(waiting)
 	status := struct {
 		Run     runSummary            `json:"run"`
 		Stories []storyStatus         `json:"stories"`
