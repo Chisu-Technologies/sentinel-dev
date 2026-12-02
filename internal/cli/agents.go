@@ -25,6 +25,42 @@ type agentResult struct {
 // mcpServerName is the name every agent knows Sentinel by.
 const mcpServerName = "sentinel"
 
+// claudeCodePlugin is the Sentinel plugin as Claude Code lists it: its name and
+// the marketplace of this repository.
+const claudeCodePlugin = "sentinel@chisu-sentinel"
+
+// claudeCodeHasSentinel reports whether Claude Code already starts Sentinel's
+// MCP server: added with `claude mcp add`, or brought by the Sentinel plugin.
+// The plugin's server is not one `claude mcp get` finds, so a Claude Code that
+// had the plugin was given the same server a second time, under a second name.
+func claudeCodeHasSentinel(ctx context.Context, env Env) (bool, error) {
+	res, err := env.Runner.Run(ctx, execx.Command{Name: "claude", Args: []string{"mcp", "get", mcpServerName}})
+	if err != nil {
+		return false, err
+	}
+	if res.ExitCode == 0 {
+		return true, nil
+	}
+	// A Claude Code too old to list its plugins as JSON has none to find.
+	listed, err := env.Runner.Run(ctx, execx.Command{Name: "claude", Args: []string{"plugin", "list", "--json"}})
+	if err != nil || listed.ExitCode != 0 {
+		return false, nil
+	}
+	var plugins []struct {
+		ID      string `json:"id"`
+		Enabled bool   `json:"enabled"`
+	}
+	if json.Unmarshal([]byte(listed.Stdout), &plugins) != nil {
+		return false, nil
+	}
+	for _, plugin := range plugins {
+		if plugin.ID == claudeCodePlugin && plugin.Enabled {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // claudeCodeLimitLabel names the hook `agents` adds to Claude Code.
 const claudeCodeLimitLabel = "Claude Code limit warning"
 
@@ -51,10 +87,7 @@ func runAgents(ctx context.Context, args []string, env Env) int {
 
 	results := []agentResult{
 		cliAgent(ctx, env, *dry, "Claude Code", "claude",
-			func() (bool, error) {
-				res, err := env.Runner.Run(ctx, execx.Command{Name: "claude", Args: []string{"mcp", "get", mcpServerName}})
-				return err == nil && res.ExitCode == 0, err
-			},
+			func() (bool, error) { return claudeCodeHasSentinel(ctx, env) },
 			[]string{"mcp", "add", "--transport", "stdio", "--scope", "user", mcpServerName, "--", exe, "mcp"}),
 		codexAgent(ctx, env, *dry, exe),
 		cliAgent(ctx, env, *dry, "Gemini CLI", "gemini",

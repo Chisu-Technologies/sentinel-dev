@@ -175,3 +175,18 @@ func TestSentinelInstructionsCutsLongTextInParts(t *testing.T) {
 		t.Errorf("%d parts, %d of %d bytes put together", parts, sb.Len(), len(want))
 	}
 }
+
+// Measured on 2026-12-02: two adversarial QAs read "call again with the same
+// call number" and numbered every call they made. One never got a tool to run.
+func TestEveryRoleIsToldThatANewCallTakesNoCallNumber(t *testing.T) {
+	for _, name := range instructionNames(attendRoles, "roles") {
+		served, err := instructionText("role", name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := strings.Join(strings.Fields(served), " ")
+		if !strings.Contains(text, "and no `call` number: Sentinel numbers each call") {
+			t.Errorf("%s does not say that a new call takes no call number", name)
+		}
+	}
+}

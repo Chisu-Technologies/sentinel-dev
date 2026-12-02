@@ -7,6 +7,34 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.9] - 2026-12-02
+
+### Fixed
+
+- On Windows, the sign-in of `sentinel login` is kept in `.sentinel` in your home
+  folder, beside the installation `sentinel up` keeps there. A desktop app installed
+  from the Microsoft Store gives the processes it starts a private copy of `%AppData%`:
+  when an agent of such an app signed in, the key was written there and your own
+  terminal answered that it needed a sign-in. A sign-in written before is still read,
+  and `sentinel logout` removes both.
+- `sentinel run` and `sentinel verify` say where to add a repository that Sentinel does
+  not have. The first task sent to a new installation was answered with an error that
+  said neither what to do nor where; it now names the repository and the page of the
+  panel that adds it. The install guide has that step.
+- A session call that names both a tool and a call number is told which to leave out,
+  and the instructions of every role say that a new call takes no call number. Two
+  adversarial QAs numbered their own calls: one sent the same refused request eight
+  times, and the other never got a tool to run, so its run waited for an answer that
+  did not come.
+- `sentinel agents` leaves a Claude Code that has the Sentinel plugin as it is. The
+  install guide's own steps gave Claude Code the same server twice, under two names;
+  the guide now installs the plugin first.
+
+### Changed
+
+- The install guide says that Claude Code can answer the QA and the adversarial QA on
+  the plan you already use, with no key.
+
 ## [0.15.8] - 2026-12-02
 
 ### Fixed

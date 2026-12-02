@@ -344,3 +344,43 @@ func TestAgentsSaysWhatToAskTheConnectedAgents(t *testing.T) {
 		t.Errorf("the hook was named as an agent:\n%s", out)
 	}
 }
+
+// Measured on 2026-12-02, after the install guide's own steps: `claude mcp list`
+// showed "plugin:sentinel:sentinel" and "sentinel", the same server twice, and
+// an agent saw every Sentinel tool under two names.
+func TestAgentsLeavesAClaudeCodeThatHasThePlugin(t *testing.T) {
+	home := t.TempDir()
+	runner := &execxtest.Fake{Results: map[string]execx.Result{
+		"claude mcp get sentinel":   {ExitCode: 1, Stderr: "No MCP server found"},
+		"claude plugin list --json": {Stdout: `[{"id":"other@market","enabled":true},{"id":"sentinel@chisu-sentinel","version":"22c53f223e97","scope":"user","enabled":true}]`},
+	}}
+
+	res, out := agents(t, runner, home)
+
+	if res.code != ExitOK {
+		t.Fatalf("exit %d: %s", res.code, res.stderr)
+	}
+	if got := statusOf(out)["Claude Code"]; got != "already" {
+		t.Errorf("Claude Code = %q, want already", got)
+	}
+	for _, line := range lines(runner.Calls) {
+		if strings.HasPrefix(line, "claude mcp add") {
+			t.Errorf("the server was added beside the plugin's: %s", line)
+		}
+	}
+}
+
+// Guard: a plugin that is turned off starts no server, so Sentinel is added.
+func TestAgentsAddsSentinelToAClaudeCodeWhosePluginIsOff(t *testing.T) {
+	home := t.TempDir()
+	runner := &execxtest.Fake{Results: map[string]execx.Result{
+		"claude mcp get sentinel":   {ExitCode: 1, Stderr: "No MCP server found"},
+		"claude plugin list --json": {Stdout: `[{"id":"sentinel@chisu-sentinel","enabled":false}]`},
+	}}
+
+	_, out := agents(t, runner, home)
+
+	if got := statusOf(out)["Claude Code"]; got != "added" {
+		t.Errorf("Claude Code = %q, want added", got)
+	}
+}

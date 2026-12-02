@@ -251,7 +251,8 @@ func mcpTools(env Env) []mcp.Tool {
 		{
 			Name:  "sentinel_session_call",
 			Title: "Call a tool of your session",
-			Description: "Call one tool of the session you opened. Sentinel runs it in its sandbox and returns what it gave. " +
+			Description: "Call one tool of the session you opened: give the tool and its input, and no call number. Sentinel runs " +
+				"it in its sandbox, numbers the call and returns what it gave. " +
 				"When it says running, call again with the same call number and no tool. A long answer comes in parts: when it " +
 				"says result_parts is more than 1, call again with the same call number, no tool, and part 2, then 3, to the " +
 				"last one. After submit_verdict the session ends.",
@@ -260,7 +261,7 @@ func mcpTools(env Env) []mcp.Tool {
 				"token":      str("The token sentinel_session_open gave you."),
 				"tool":       str("The tool to call, one of the session's tools."),
 				"input":      map[string]any{"type": "object", "description": "The tool's arguments, as its schema asks."},
-				"call":       map[string]any{"type": "integer", "minimum": 1, "description": "To keep waiting for a call that said running, or to read a later part of its answer: its number."},
+				"call":       map[string]any{"type": "integer", "minimum": 1, "description": "To keep waiting for a call that said running, or to read a later part of its answer: its number. Never with a tool."},
 				"part":       map[string]any{"type": "integer", "minimum": 1, "description": "To read a later part of the answer to a call: the part's number, with the call's number and no tool."},
 			}, "session_id", "token"),
 			Call: func(ctx context.Context, raw json.RawMessage) mcp.Result {

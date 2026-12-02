@@ -131,3 +131,30 @@ func TestWaitingSessionsSaysEmptyListWhenNothingWaits(t *testing.T) {
 		t.Errorf("want an empty list that is present, got %s", text)
 	}
 }
+
+// Measured on 2026-12-02: an adversarial QA numbered its own calls, sent the
+// tool with "call": 1 eight times, and each time read "give either the tool to
+// call, or the number of a call that said running". It concluded that its tool
+// name was not reaching the server.
+func TestACallThatNamesAToolAndACallNumberIsToldWhichToLeaveOut(t *testing.T) {
+	s := newSessionServer(t)
+	vars := map[string]string{"SENTINEL_URL": s.URL, "SENTINEL_API_KEY": verifyKey}
+	answers, _ := mcpSession(t, vars,
+		call(1, "sentinel_session_call", `{"session_id":"S1","token":"tok-123456789012345","tool":"submit_verdict","call":1,"input":{"approved":true}}`),
+	)
+
+	text, isError := toolText(t, answers["1"])
+	if !isError {
+		t.Fatalf("a request with a tool and a call number should be refused, got %q", text)
+	}
+	for _, want := range []string{"This request has both", "send it again without call", "Sentinel numbers each call"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the refusal does not say %q: %s", want, text)
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.bodies) != 0 {
+		t.Errorf("a refused request reached the server: %v", s.bodies)
+	}
+}

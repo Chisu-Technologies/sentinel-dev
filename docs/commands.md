@@ -257,7 +257,8 @@ Use the plugin or the `claude mcp add` line, not both: each adds a server named
 
 Or let `sentinel agents` add it to every agent it finds. Claude Code, Codex and
 Gemini CLI get it through their own `mcp add` command, so their settings keep the
-format they expect. Cursor has no such command: `~/.cursor/mcp.json` is edited, and
+format they expect. A Claude Code that has the plugin is left as it is.
+Cursor has no such command: `~/.cursor/mcp.json` is edited, and
 the file it had is kept next to it as `mcp.json.before-sentinel`. The Claude desktop app has no such command either: its
 `claude_desktop_config.json` is edited the same way, in the folder the app uses
 (`%LOCALAPPDATA%\Claude-Data\<package>` for the app from the Microsoft Store,
