@@ -7,6 +7,15 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+### Changed
+
+- When a subagent stops in the middle of a session (it failed on an error of its
+  model's API), the plugin's skills start another for the same session, and a subagent
+  that finds the session taken, or given to another, stops. The session waited 30
+  minutes for its first subagent until it expired. The runtime of this release hands a
+  session quiet for five minutes, with no call running, to the next subagent; an older
+  runtime keeps refusing it until it expires.
+
 ## [0.15.12] - 2026-12-02
 
 ### Added
