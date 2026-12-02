@@ -146,8 +146,8 @@
     itself, add `SENTINEL_STORY_RESTART_RETRIES=1` (at most `3`) to the installation's
     `.env` and run `sentinel up`. Each new attempt starts the task from the beginning
     and pays for it again.
-  - The images are built for `linux/amd64`. On Apple Silicon, Docker runs them under
-    emulation; that has not been measured yet.
+  - Sentinel's images are built for `linux/amd64` and `linux/arm64`. Running them on
+    Apple Silicon has not been measured yet.
 - `sentinel setup <destination>` runs the open edition on a server instead of this
   machine. It needs a release of `sentinel` here, the GitHub CLI signed in here, and
   on the server Docker, `curl` and a user that may use Docker; it never runs `sudo`.

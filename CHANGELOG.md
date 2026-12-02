@@ -7,6 +7,22 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.8] - 2026-12-02
+
+### Fixed
+
+- A request your coding agent gets wrong is told what was wrong with it. A request for
+  a preview's logs or for a browser action that lacked a field, or carried one too
+  many, got back only an error code, and the agent went on guessing. One QA sent ten
+  forms of the same request, and no session ever read a log. The answer now names the
+  field and says what that action takes, and the two tools say it up front.
+- A browser request that lacks a field is no longer reported as a browser failure, and
+  the browser is not started for it.
+- The supervisor's instructions to a step say when they were cut. A long message was
+  cut at 4,000 characters in the middle of a word, and the step took what it got for
+  its whole instructions. A cut message now ends by saying that there was more, and
+  the supervisor is told the limit.
+
 ## [0.15.7] - 2026-12-01
 
 ### Fixed
