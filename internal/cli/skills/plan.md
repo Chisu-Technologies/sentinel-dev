@@ -22,6 +22,10 @@ one task at a time.
    and `sentinel-implementer` for `implementer`. Do not start a second subagent for a
    session that already has one. Keep checking while they work: a session can consult
    the supervisor, and that opens another session that waits for you.
+   When a subagent ends before its session is over, or fails on an error of its model,
+   start another one for the same `session_id`. If that one finds the session
+   `relay_session_taken`, start one again five minutes later: Sentinel hands a session
+   to a new subagent once it has been quiet that long with no call running.
 5. When the task ends (its state is `done`, `failed`, `blocked` or `skipped`), tell the
    user its state and its pull request exactly as the status reports them, and its
    error when it has one. Run the next ready task, starting again at step 3, only if

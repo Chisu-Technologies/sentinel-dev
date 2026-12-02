@@ -7,6 +7,32 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.13] - 2026-12-02
+
+### Fixed
+
+- `sentinel resume` continues a run on whoever answered it. A run answered by your
+  coding agent that stopped was resumed on Sentinel's own model, and with no model
+  set up it ended in 40 seconds with "no_eligible_model". It now waits for your
+  agent again, with the supervisor when the run had one.
+- A run that stops because your agent did not answer a session in 30 minutes says
+  that the run kept its work and how to continue it. It said to send the change
+  again, and named the review when the session was the implementer's.
+- When a subagent stops in the middle of a session (it failed on an error of its
+  model's API), the plugin's skills start another for the same session, and a subagent
+  that finds the session taken, or given to another, stops. The session waited 30
+  minutes for its first subagent until it expired. The runtime now hands a session
+  quiet for five minutes, with no call running, to the next subagent.
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel a2f06726, with the fixes
+  above. Its images carry their license at `/usr/share/licenses/sentinel/LICENSE`
+  and in the `org.opencontainers.image.licenses` label, and are published without
+  the build's provenance, which carried the details of the commits that built them.
+  The browser image is pinned by the digest of its index for linux/amd64 and
+  linux/arm64.
+
 ## [0.15.12] - 2026-12-02
 
 ### Added

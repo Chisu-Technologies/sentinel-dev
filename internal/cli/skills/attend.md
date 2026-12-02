@@ -16,6 +16,10 @@ every tool in its sandbox and decides by its own rules. It never merges.
    the role `supervisor`, `sentinel-qa` for `qa`, `sentinel-reviewer-a` for
    `reviewer-a`, `sentinel-reviewer-b` for `reviewer-b` and `sentinel-implementer` for
    `implementer`. Never start a second subagent for a session that already has one.
+   When a subagent ends before its session is over, or fails on an error of its model,
+   start another one for the same `session_id`. If that one finds the session
+   `relay_session_taken`, start one again five minutes later: Sentinel hands a session
+   to a new subagent once it has been quiet that long with no call running.
 4. Keep checking while they work: a session can consult the supervisor, and that
    opens another session that waits for you. Sentinel stops a run whose session
    nobody takes within 30 minutes.

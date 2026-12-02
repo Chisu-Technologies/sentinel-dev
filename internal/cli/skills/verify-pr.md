@@ -9,6 +9,10 @@
    `session_id`: `sentinel-qa` for `qa`, `sentinel-reviewer-a` for `reviewer-a`,
    `sentinel-reviewer-b` for `reviewer-b`. The adversarial QA is the session with the
    role `reviewer-a`: it comes after the QA, only when it approves.
+   When a subagent ends before its session is over, or fails on an error of its model,
+   start another one for the same `session_id`. If that one finds the session
+   `relay_session_taken`, start one again five minutes later: Sentinel hands a session
+   to a new subagent once it has been quiet that long with no call running.
 3. Tell the user the verdict and what Sentinel found, exactly as it reports them,
    with the tests and the cost. Sentinel does not change the pull request and never
    merges it.

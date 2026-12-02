@@ -35,6 +35,10 @@ never merges.
    subagent takes an implementer, QA or adversarial QA session within 30 minutes; a
    `supervisor` session nobody takes in that time ends without an answer, and the
    task goes on without it.
+   When a subagent ends before its session is over, or fails on an error of its model,
+   start another one for the same `session_id`. If that one finds the session
+   `relay_session_taken`, start one again five minutes later: Sentinel hands a session
+   to a new subagent once it has been quiet that long with no call running.
 4. Tell the user what Sentinel reports, exactly: the final status, the pull request
    link, the QA verdict, the tests that passed out of the total, and the cost.
 5. When the run is `blocked` or the verdict is not approved, read what Sentinel says
