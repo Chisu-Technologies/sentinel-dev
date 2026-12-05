@@ -20,6 +20,9 @@ every tool in its sandbox and decides by its own rules. It never merges.
    start another one for the same `session_id`. If that one finds the session
    `relay_session_taken`, start one again five minutes later: Sentinel hands a session
    to a new subagent once it has been quiet that long with no call running.
+   When a subagent ends saying that its call waits for another session, start a subagent
+   for that session if it has none, and when that one ends, continue the first with
+   SendMessage, as its line asks.
 4. Keep checking while they work: a session can consult the supervisor, and that
    opens another session that waits for you. Sentinel stops a run whose session
    nobody takes within 30 minutes.

@@ -257,3 +257,26 @@ func TestATaskHandedToSentinelIsNotTakenForAPlan(t *testing.T) {
 		t.Errorf("the plan skill does not send a task it was given to the verify skill")
 	}
 }
+
+// A subagent whose call waits for another session ends with the line its answer
+// gives, and the agent that started it answers that session and continues it.
+func TestASubagentWaitingForAnotherSessionWakesItsAgent(t *testing.T) {
+	for _, name := range []string{"sentinel-implementer", "sentinel-qa", "sentinel-reviewer-a", "sentinel-reviewer-b"} {
+		served, err := instructionText("role", name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(strings.Join(strings.Fields(served), " "), "end it with the line the answer gives") {
+			t.Errorf("%s does not end its turn when its call waits for another session", name)
+		}
+	}
+	for _, name := range []string{"attend", "plan", "verify", "verify-pr"} {
+		served, err := instructionText("skill", name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(strings.Join(strings.Fields(served), " "), "continue the first with SendMessage") {
+			t.Errorf("skill %s does not continue a subagent that ended to wake it", name)
+		}
+	}
+}

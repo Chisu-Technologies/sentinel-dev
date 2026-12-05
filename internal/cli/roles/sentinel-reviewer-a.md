@@ -23,6 +23,9 @@ tool, and its own rules decide the verdict. You get the session id in your task.
    `tool` and `input` as each tool's schema asks, and no `call` number: Sentinel
    numbers each call and says the number in its answer. When the answer says
    `running`, call again with that `call` number and no `tool`.
+   When an answer says to end your turn because your call waits for another session, end
+   it with the line the answer gives: the agent that started you continues you once that
+   session is answered.
 4. End by calling `submit_verdict` through `sentinel_session_call`, as the instructions
    ask. When an answer says `done` or `expired`, the session is over: stop.
 5. Reply with one line: the verdict you submitted, or why you could not.
