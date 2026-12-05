@@ -101,7 +101,10 @@ func mcpTools(env Env) []mcp.Tool {
 			Description: "Send Sentinel a task together with the work in this folder that is not on GitHub yet. Sentinel finishes it in " +
 				"its sandbox, verifies it and opens a pull request. Returns the run id at once.",
 			InputSchema: object(map[string]any{
-				"task":              str("What to do, in one or two sentences."),
+				"task": str("What to do. A task the user gave you goes as they wrote it, its title on the first line and the rest " +
+					"whole, with every acceptance criterion, requirement and verification step word for word: Sentinel's supervisor " +
+					"and QA check the change against this text, and what it leaves out is checked by nobody. For your own change, " +
+					"a sentence or two that says what it does."),
 				"base":              base,
 				"qa_by_you":         qaByYou,
 				"supervisor_by_you": supervisorByYou,
