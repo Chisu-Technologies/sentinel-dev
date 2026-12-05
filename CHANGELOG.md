@@ -7,6 +7,29 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.16] - 2026-12-05
+
+### Fixed
+
+- A subagent whose call waits for a session nobody answers wakes the agent that
+  started it. An implementer consulted the task's supervisor while the agent that
+  started it had ended its turn, nobody took the supervisor's session, and the run
+  stopped 30 minutes later. When a call is still running after four minutes and
+  another session of the same run waits for your agent, the answer lists that session
+  and tells the subagent to end its turn with a line for its agent; the roles and the
+  skills say to answer that session and then continue the subagent.
+- An agent whose call Sentinel answers late still has its time to go on. Its 30
+  minutes ran from the moment it placed the call, so a call that waited for another
+  session left it none, and the run stopped while the subagent waited for that very
+  answer. The wait now starts again when the answer is written.
+- A call on a session that ended says so: Sentinel answers `relay_session_expired` or
+  `relay_session_done`, and the roles stop. It answered `relay_session_not_yours`,
+  which said the session was someone else's.
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel c5ac78ff, with the fixes above.
+
 ## [0.15.15] - 2026-12-02
 
 ### Fixed
