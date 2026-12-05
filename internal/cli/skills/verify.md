@@ -7,8 +7,12 @@ never merges.
 1. Make sure the change is complete and the repository's own tests pass where you
    can run them. Do not commit or push: Sentinel takes the work as it is in the
    folder, including what is not on GitHub yet.
-2. Call the `sentinel_run_task` tool with a one or two sentence `task` that says what
-   the change does, the way a person would describe it in a pull request, with
+2. Call the `sentinel_run_task` tool with a `task`. When the user handed you the task,
+   pass it as they wrote it: its title on the first line, then the rest whole, with
+   every acceptance criterion, requirement and verification step word for word.
+   Sentinel's supervisor and QA check the change against that text, and what you
+   leave out of it is checked by nobody. When it is your own change, a sentence or two
+   that says what it does, the way a person would describe it in a pull request. Pass
    `qa_by_you: true` and `supervisor_by_you: true`, so your subagents answer its
    supervisor, its QA and its adversarial QA, and make the fixes they ask for, on the
    user's plan instead of a key. If the tool refuses `supervisor_by_you`, the

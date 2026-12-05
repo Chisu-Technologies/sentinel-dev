@@ -316,3 +316,45 @@ func TestAQuestionForTheUserIsAskedOfTheUser(t *testing.T) {
 		t.Errorf("sentinel_resume_run does not say the reply is the user's answer: %s", schema)
 	}
 }
+
+// Measured on 2026-12-05: handed tasks with their acceptance criteria, the agent sent
+// Sentinel "a one or two sentence task", as the skill and the tool said, and each lost
+// what QA then never checked: "Explicit list of risks", "Types and constraints match
+// the approved spec", "with no empty rows". A task the user gave goes as written.
+func TestATaskTheUserGaveGoesAsTheyWroteIt(t *testing.T) {
+	served, err := instructionText("skill", "verify")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Join(strings.Fields(served), " ")
+	for _, want := range []string{
+		"When the user handed you the task, pass it as they wrote it",
+		"with every acceptance criterion, requirement and verification step word for word",
+		"what you leave out of it is checked by nobody",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the verify skill does not say: %s", want)
+		}
+	}
+	if strings.Contains(text, "with a one or two sentence `task`") {
+		t.Errorf("the verify skill still asks for a task of one or two sentences")
+	}
+	var run mcp.Tool
+	for _, tool := range mcpTools(Env{}) {
+		if tool.Name == "sentinel_run_task" {
+			run = tool
+		}
+	}
+	schema, err := json.Marshal(run.InputSchema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"A task the user gave you goes as they wrote it",
+		"with every acceptance criterion, requirement and verification step word for word",
+	} {
+		if !strings.Contains(string(schema), want) {
+			t.Errorf("sentinel_run_task does not say: %s\n%s", want, schema)
+		}
+	}
+}

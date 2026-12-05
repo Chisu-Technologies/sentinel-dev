@@ -7,6 +7,33 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.19] - 2026-12-05
+
+### Fixed
+
+- A task the user gives goes to Sentinel as they wrote it. Handed tasks with their
+  acceptance criteria, the agent sent Sentinel a sentence or two, as the verify skill
+  asked, and each task lost criteria that nobody then checked: a dossier was approved
+  with no list of risks, the one thing its task asked for by name. The skill and the
+  `task` of `sentinel_run_task` now say that a task the user gave goes whole, with
+  every acceptance criterion, requirement and verification step word for word.
+- Every requirement a task states reaches QA. The supervisor's lists became at most
+  ten criteria, and the rest were dropped without anyone seeing it: a migration that
+  had to run up and down on an empty database was approved with a test that only reads
+  its SQL, because that requirement was the eleventh. Every item the supervisor lists
+  is now a criterion.
+- A test that reads the text of a file does not show what the code does when it runs.
+  A migration and a dashboard were approved with tests that match their source text,
+  and the dashboard showed the share of tasks done as a score. QA, the adversarial QA
+  and the implementer are now told that a criterion about what the code does when it
+  runs is met only when that code runs, and that when the repository cannot run it,
+  that criterion fails with that as its reason.
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 1b4c49f, with the last two
+  fixes above.
+
 ## [0.15.18] - 2026-12-05
 
 ### Fixed
