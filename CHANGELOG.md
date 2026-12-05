@@ -7,6 +7,25 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.17] - 2026-12-05
+
+### Fixed
+
+- The QA and the implementer of a code change get the guidance of their role again.
+  Since every task runs under a verification contract, the first message gave the
+  contract's lines in place of the role's: no QA was told that a test proves a
+  criterion by what it asserts, and no implementer was told to work test-first. A QA
+  marked "runs UP ... runs DOWN" as met beside its own note that the test did not run
+  the migration. The contract's lines now come in addition to the role's guidance.
+- A value the change shows a person as a fact (a source, a date, a score, a
+  confidence) and that the code writes as a constant, or copies from an example in a
+  design, fails the change. A dashboard showed a source, a date and a confidence
+  copied from its design whatever the data said, and both QAs let it through.
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 2bce151f, with the fixes above.
+
 ## [0.15.16] - 2026-12-05
 
 ### Fixed
