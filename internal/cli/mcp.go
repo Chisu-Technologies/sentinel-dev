@@ -235,12 +235,12 @@ func mcpTools(env Env) []mcp.Tool {
 			Name:  "sentinel_resume_run",
 			Title: "Continue a run that stopped",
 			Description: "Continue a run that ended blocked or paused, from the work it kept: a session nobody answered in time, " +
-				"a limit it reached, or a question it asked, which reply answers. Returns the id of the run that continues it, at once: " +
+				"a limit it reached, or a question it asked the user, which reply carries the user's answer to. Returns the id of the run that continues it, at once: " +
 				"follow that one with sentinel_run_status. Pass qa_by_you and supervisor_by_you as you did for the run it continues: " +
 				"a run that continues another does not keep who answered it.",
 			InputSchema: object(map[string]any{
 				"run_id":            runID,
-				"reply":             str("What you answer to the question the run was paused with, or what changes in the task."),
+				"reply":             str("The user's answer to the question the run was paused with, as they gave it (ask them: never answer it yourself), or what changes in the task."),
 				"qa_by_you":         qaByYou,
 				"supervisor_by_you": supervisorByYou,
 			}, "run_id"),

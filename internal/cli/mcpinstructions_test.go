@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Chisu-Technologies/sentinel-dev/internal/mcp"
 	"github.com/Chisu-Technologies/sentinel-dev/internal/server"
 )
 
@@ -278,5 +279,40 @@ func TestASubagentWaitingForAnotherSessionWakesItsAgent(t *testing.T) {
 		if !strings.Contains(strings.Join(strings.Fields(served), " "), "continue the first with SendMessage") {
 			t.Errorf("skill %s does not continue a subagent that ended to wake it", name)
 		}
+	}
+}
+
+// Measured on 2026-12-05: a run's supervisor paused it with a question for the user
+// (whether a protected folder could be written), and the agent that started the run
+// answered it itself, "this task creates it for the first time", and resumed the run
+// with that as the reply. The question is the user's: the agent asks it and passes
+// the user's answer.
+func TestAQuestionForTheUserIsAskedOfTheUser(t *testing.T) {
+	served, err := instructionText("skill", "verify")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Join(strings.Fields(served), " ")
+	for _, want := range []string{
+		"When it paused with a question (its reason is `needs_input`), the question is the user's to answer, not yours",
+		"end your turn asking it as Sentinel wrote it",
+		"Do not answer it yourself, and never write that the user said what they did not.",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the verify skill does not say: %s", want)
+		}
+	}
+	var resume mcp.Tool
+	for _, tool := range mcpTools(Env{}) {
+		if tool.Name == "sentinel_resume_run" {
+			resume = tool
+		}
+	}
+	schema, err := json.Marshal(resume.InputSchema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(schema), "never answer it yourself") {
+		t.Errorf("sentinel_resume_run does not say the reply is the user's answer: %s", schema)
 	}
 }

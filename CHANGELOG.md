@@ -7,6 +7,33 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.18] - 2026-12-05
+
+### Fixed
+
+- A question a run asks the user is asked of the user. A run paused with a question
+  (`needs_input`) for the person, and the agent that started it answered the question
+  itself and resumed the run with that answer. The verify skill and the description
+  of `sentinel_resume_run` now say that the question is the user's: the agent ends its
+  turn asking it as Sentinel wrote it, and resumes with the user's answer.
+- A change that restates what other files of the repository say (a summary, an
+  index, a dossier) is checked against them. A dossier copied from a scope document
+  what a later approval record of the same repository had changed, and left out
+  decisions those records keep open; neither QA opened a file it cites. The QA, the
+  adversarial QA and the implementer now read the files it cites and the decision or
+  approval records that change them, and a contradiction or a list that leaves out
+  one of them fails the change.
+- The supervisor of a task is told that Sentinel refuses every write under a
+  protected path, counted from the repository's root, a new folder included, and
+  that nobody in the run can lift that. A supervisor read "do not touch migrations/"
+  as allowing a new `migrations/` folder, the writes were refused twice, and the run
+  stopped asking the user to lift the rule.
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 9b1c5ab, with the last two
+  fixes above.
+
 ## [0.15.17] - 2026-12-05
 
 ### Fixed
