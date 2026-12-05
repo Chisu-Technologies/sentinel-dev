@@ -253,3 +253,47 @@ func TestACallSendsTheTokenItsSessionWasOpenedWith(t *testing.T) {
 		t.Errorf("tokens sent = %d values, want the opened one twice", len(sent))
 	}
 }
+
+// Measured on 2026-12-02: an implementer's call waited for the supervisor it
+// consulted, whose session nobody took: the agent that started the implementer
+// had ended its turn, and in `claude -p` it wakes only when a subagent ends. A
+// call still running past the wait while another session of its run waits for
+// the agent tells its subagent to end and say so.
+func TestACallThatWaitsForAnUnansweredSessionTellsItsSubagentToWakeTheAgent(t *testing.T) {
+	old := sessionCallWait
+	sessionCallWait = 0
+	t.Cleanup(func() { sessionCallWait = old })
+	const token = "tok-S9-0123456789abcdefghijklmnopqrstuvw"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/org/agent-sessions/S9/open":
+			io.WriteString(w, `{"token":"`+token+`","role":"implementer","run_id":"R9","instructions":"Make the change.",`+
+				`"tools":[{"name":"consult_supervisor","description":"Ask","input_schema":{"type":"object"}}]}`)
+		case r.URL.Path == "/api/org/agent-sessions/S9/call":
+			io.WriteString(w, `{"status":"running","call":4}`)
+		case r.URL.Path == "/api/org/agent-sessions/S9/result":
+			io.WriteString(w, `{"status":"running","call":4}`)
+		case r.URL.Path == "/api/org/agent-sessions" && r.URL.Query().Get("run_id") == "R9":
+			io.WriteString(w, `{"sessions":[{"id":"S9","run_id":"R9","story_id":"","role":"implementer"},`+
+				`{"id":"S10","run_id":"R9","story_id":"","role":"supervisor"}]}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	vars := map[string]string{"SENTINEL_URL": srv.URL, "SENTINEL_API_KEY": verifyKey}
+
+	answers, _ := mcpSession(t, vars,
+		call(1, "sentinel_session_open", `{"session_id":"S9","model":"claude-sonnet"}`),
+		call(2, "sentinel_session_call", `{"session_id":"S9","tool":"consult_supervisor","input":{}}`),
+	)
+
+	text, isError := toolText(t, answers["2"])
+	if isError || !strings.Contains(text, `"waiting_for_your_agent"`) || !strings.Contains(text, `"S10"`) ||
+		strings.Contains(text, `"id": "S9"`) {
+		t.Fatalf("the running call should list the other session of its run that waits, got %q", text)
+	}
+	if !strings.Contains(text, "End your turn now") || !strings.Contains(text, "SendMessage") {
+		t.Errorf("the subagent should be told to end its turn so its agent wakes, got %q", text)
+	}
+}

@@ -25,6 +25,9 @@ done. You get the session id in your task.
    `tool` and `input` as each tool's schema asks, and no `call` number: Sentinel
    numbers each call and says the number in its answer. When the answer says
    `running`, call again with that `call` number and no `tool`.
+   When an answer says to end your turn because your call waits for another session, end
+   it with the line the answer gives: the agent that started you continues you once that
+   session is answered.
 4. Make the change with the session's tools and run its tests. End by calling
    `submit_result` when they pass, or `report_blocked` with the reason when the task
    cannot be done under its rules. When an answer says `done` or `expired`, the

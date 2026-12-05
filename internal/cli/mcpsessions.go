@@ -53,6 +53,10 @@ var sessionParts = &partStore{parts: map[string][]string{}}
 // opened elsewhere.
 var sessionTokens = &partStore{parts: map[string][]string{}}
 
+// sessionRuns keeps the run of each session this process opened, to find the
+// other sessions of that run that wait for the agent.
+var sessionRuns = &partStore{parts: map[string][]string{}}
+
 func (s *partStore) put(key string, parts []string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -141,6 +145,7 @@ func mcpSessionOpen(ctx context.Context, env Env, id, model string, part int) mc
 		return mcp.Result{Text: err.Error(), IsError: true}
 	}
 	sessionTokens.put(id, []string{opened.Token})
+	sessionRuns.put(id, []string{opened.RunID})
 	parts := splitParts(opened.Instructions, sessionPartBytes)
 	if len(parts) == 1 {
 		return mcpJSON(opened)
@@ -240,6 +245,12 @@ func mcpSessionCall(ctx context.Context, env Env, id, token, tool string, input 
 	if err != nil {
 		return mcp.Result{Text: err.Error(), IsError: true}
 	}
+	if answer.Status == "running" {
+		if waits := othersWaiting(ctx, client, id); len(waits) > 0 {
+			return mcpJSON(waitingCall{Status: answer.Status, Call: answer.Call, WaitingForYourAgent: waits,
+				Next: endToWake(id, answer.Call, waits)})
+		}
+	}
 	if len(answer.Result) <= sessionPartBytes {
 		return mcpJSON(answer)
 	}
@@ -252,6 +263,50 @@ func mcpSessionCall(ctx context.Context, env Env, id, token, tool string, input 
 		Status: answer.Status, Call: answer.Call, Result: parts[0],
 		Part: 1, Parts: len(parts), Next: nextResult(answer.Call, 1, len(parts)),
 	})
+}
+
+// waitingCall is a call still running past the wait while another session of
+// its run waits for the agent.
+type waitingCall struct {
+	Status              string                `json:"status"`
+	Call                int                   `json:"call"`
+	WaitingForYourAgent []server.AgentSession `json:"waiting_for_your_agent"`
+	Next                string                `json:"next"`
+}
+
+// othersWaiting lists the sessions of this session's run that wait for the agent,
+// past the wait of a call. Measured on 2026-12-02: an implementer consulted the
+// task's supervisor, the agent that started the implementer had ended its turn,
+// and in `claude -p` such an agent wakes only when one of its subagents ends. The
+// supervisor's session waited 30 minutes, the implementer's call with it.
+func othersWaiting(ctx context.Context, client *server.Client, id string) []server.AgentSession {
+	run, _, ok := sessionRuns.get(id, 1)
+	if !ok || run == "" {
+		return nil
+	}
+	sessions, err := client.AgentSessions(ctx, run)
+	if err != nil {
+		return nil
+	}
+	var others []server.AgentSession
+	for _, s := range sessions {
+		if s.ID != id {
+			others = append(others, s)
+		}
+	}
+	return others
+}
+
+func endToWake(id string, call int, waits []server.AgentSession) string {
+	names := make([]string, 0, len(waits))
+	for _, s := range waits {
+		names = append(names, fmt.Sprintf("session %s (%s)", s.ID, s.Role))
+	}
+	which := strings.Join(names, ", ")
+	return fmt.Sprintf("Call %d waits for %s, which waits for your agent with nobody answering it. End your turn now "+
+		"and reply with this line: \"Call %d of session %s waits for %s. Answer it, then continue me with SendMessage.\" "+
+		"When you are continued, call sentinel_session_call again with this session_id, \"call\": %d and no tool.",
+		call, which, call, id, which, call)
 }
 
 // mcpWaitingSessions lists every session that waits for the agent, not only those

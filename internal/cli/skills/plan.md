@@ -29,6 +29,9 @@ one task at a time.
    start another one for the same `session_id`. If that one finds the session
    `relay_session_taken`, start one again five minutes later: Sentinel hands a session
    to a new subagent once it has been quiet that long with no call running.
+   When a subagent ends saying that its call waits for another session, start a subagent
+   for that session if it has none, and when that one ends, continue the first with
+   SendMessage, as its line asks.
 5. When the task ends (its state is `done`, `failed`, `blocked` or `skipped`), tell the
    user its state and its pull request exactly as the status reports them, and its
    error when it has one. Run the next ready task, starting again at step 3, only if
