@@ -48,7 +48,11 @@ never merges.
    in its status. When it stopped because a session was not answered in time
    (`agent_did_not_answer`), or at a limit, call `sentinel_resume_run` with its id,
    `qa_by_you: true` and `supervisor_by_you: true`: the run that continues it starts
-   from the work it kept, and you follow it as in step 3. Otherwise fix what it says
+   from the work it kept, and you follow it as in step 3. When it paused with a
+   question (its reason is `needs_input`), the question is the user's to answer, not
+   yours: end your turn asking it as Sentinel wrote it, and when the user answers,
+   call `sentinel_resume_run` with their answer as `reply`. Do not answer it yourself,
+   and never write that the user said what they did not. Otherwise fix what it says
    in the folder and send it again. Never merge the pull request yourself: merging is
    the user's decision.
 
