@@ -7,6 +7,26 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.20] - 2026-12-06
+
+### Fixed
+
+- What the adversarial QA says breaks reaches the implementer. It answers with
+  findings and with the criteria it marks failed, and the reasons of a rejection were
+  read from a field its answer does not have: a migration it rejected twice, each time
+  because the migration was never run, stopped as rejected without a reason, and its
+  implementer never heard why. A rejection's findings of severity critical, high or
+  medium and its failed criteria now go back to the implementer.
+- The adversarial QA's next pass checks what its last one rejected. Each pass started
+  without the one before: a pass rejected tests that run copies of a page's logic, the
+  implementer kept them, and the next pass called the same thing minor and approved.
+  The pass after a rejection is now told what it said, and approves only when each
+  point is fixed or shown to be wrong.
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 02dd5b8, with both fixes above.
+
 ## [0.15.19] - 2026-12-05
 
 ### Fixed
