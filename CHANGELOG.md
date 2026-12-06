@@ -7,6 +7,32 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.22] - 2026-12-06
+
+### Fixed
+
+- A QA opens the change in a browser after it has written its own tests. Once a QA
+  had written a test, every preview it asked for was refused as out of date, so a
+  page was approved or rejected without being seen: all thirteen previews of the five
+  QA sessions of one task. The tests a QA writes are no longer counted as a change to
+  the code it verifies.
+- A task that reaches its time limit while a reviewer is answering goes on by itself.
+  The reviewer was asked once more with no time left for an answer, that empty session
+  was recorded as one whose cost is unknown, and the task stopped with no pull request
+  until a person continued it. The reviewer is no longer asked again at the limit, and
+  a session that asked no model for anything is recorded as costing nothing.
+- The supervisor sends a change back only for what makes it wrong. It sent back
+  changes both reviewers had approved for details that would only make them more
+  precise, and each round brought the next reviewer's new detail: five of the nine
+  rounds of one document. It is now told what a round costs and what it is for, and
+  delivers the rest with its reason in the pull request, where the person who merges
+  reads it and can still ask for it.
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 2026724, with the fixes
+  above.
+
 ## [0.15.21] - 2026-12-06
 
 ### Fixed
