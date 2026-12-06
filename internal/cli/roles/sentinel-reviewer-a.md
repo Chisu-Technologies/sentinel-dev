@@ -1,7 +1,7 @@
 ---
 name: sentinel-reviewer-a
 description: "Sentinel's adversarial QA for one session of a run you sent: it comes after the QA and tries to break the change. Use it for each waiting session whose role is reviewer-a."
-model: opus
+model: claude-opus-5-5
 tools:
   - mcp__plugin_sentinel_sentinel__sentinel_session_open
   - mcp__sentinel__sentinel_session_open

@@ -7,6 +7,51 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.21] - 2026-12-06
+
+### Fixed
+
+- What a reviewer approves a change with is decided, not dropped. The QA and the
+  adversarial QA wrote down things they rated minor and approved, and those reached
+  nobody: tests that run copies of the code, a view the task names that was not
+  built, a page that lost one of its two languages. The supervisor of the task now
+  decides each of them before the pull request: it sends the change back to the
+  implementer, or delivers it with a reason. The pull request lists each finding
+  with who left it, what was decided and why.
+- Every session of a run is answered on Claude Opus 5.5 (`claude-opus-5-5`) when
+  Claude Code answers it: the supervisor, the implementer, the QA and the adversarial
+  QA, in the plugin and in `sentinel attend`. They ran on the model of the session
+  that sent the task or on an alias, and an older Claude Code answered both with
+  models two generations old without saying so; the supervisor, the senior of each
+  task, was the smallest model of its team. A Claude Code older than 2.1.280 now
+  refuses the model and says which version it needs. `sentinel attend --model`
+  still names another.
+- The supervisor holds the rules its QA has. It told an implementer to replace a test
+  that could not reach a database with one that reads the SQL, and passed on the
+  language Sentinel asks its own answers in as a requirement of the product. It is
+  now told what the team delivers, how each thing about the running code is shown,
+  and that it never tells a step to prove less than the task says.
+- The team is told what the sandbox can do. Agents looked for a database with
+  commands of their own, which have no way out to the network, and concluded that a
+  migration could not be run. They are now told that a dependency the task needs (a
+  test runner, a database that runs inside the test) is declared in the project's
+  manifest, and that Sentinel installs it when the tests run.
+- An implementer learns in its session which check failed. A result handed over with
+  a failed check as its last one was taken and then sent back with no command and no
+  output named, three times in a row on one task, which stopped for lack of
+  progress. The result is now refused in the session, with the command, its exit
+  code and the end of its output.
+- The browser check does not fail a page for a request the page itself cancelled. A
+  page that redirects a visitor who is not signed in answered correctly and failed
+  the check, because the browser reports the request the redirect replaced as
+  aborted. Such a request is counted in the check's report and does not fail it; a
+  request that failed still does.
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 9274402, with the fixes
+  above.
+
 ## [0.15.20] - 2026-12-06
 
 ### Fixed

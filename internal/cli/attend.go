@@ -113,7 +113,7 @@ type sessionLister interface {
 func runAttend(ctx context.Context, args []string, env Env) int {
 	fs := flag.NewFlagSet("attend", flag.ContinueOnError)
 	parallel := fs.Int("parallel", 3, "how many sessions the agent answers at once")
-	model := fs.String("model", "", "the model your agent runs on; empty means its own default (claude and codex)")
+	model := fs.String("model", "", "the model your agent runs on (claude and codex); empty means "+claudeAgentModel+" for claude and its own default for codex")
 	agent := fs.String("agent", "claude", "the coding agent that answers: "+strings.Join(attendAgentNames(), ", "))
 	if code := parse(fs, args, env, "attend [--agent <name>] [--parallel <n>] [--model <name>]"); code >= 0 {
 		return code
@@ -147,7 +147,7 @@ func runAttend(ctx context.Context, args []string, env Env) int {
 func newAttendDriver(env Env, agent, model string) (agentDriver, error) {
 	switch agent {
 	case "claude":
-		return newClaudeDriver(env, model)
+		return newClaudeDriver(env, attendModel(agent, model))
 	case "codex":
 		return newCodexDriver(env, model)
 	}
@@ -159,6 +159,24 @@ func newAttendDriver(env Env, agent, model string) (agentDriver, error) {
 		return nil, fmt.Errorf("--model is for claude and codex; %s runs on the model it is set to", spec.Label)
 	}
 	return newACPDriver(env, spec)
+}
+
+// claudeAgentModel is the model a session of a Sentinel run is answered on when
+// Claude Code answers it and nobody chose another: the same for the supervisor,
+// the implementer, the QA and the adversarial QA, in the plugin's subagents and
+// in `sentinel attend`. Measured from 2026-12-02 to 2026-12-06: with the model
+// left to an alias or to the session that sent the task, an installation of
+// Claude Code from June answered every session of four days of runs on a model
+// two generations old, and nothing said so. A full name is answered by that
+// model or refused with the version of Claude Code it needs.
+const claudeAgentModel = "claude-opus-5-5"
+
+// attendModel is the model `sentinel attend` starts its agent on.
+func attendModel(agent, model string) string {
+	if model == "" && agent == "claude" {
+		return claudeAgentModel
+	}
+	return model
 }
 
 // attendLoop lists the waiting sessions and hands each one, once, to the agent.

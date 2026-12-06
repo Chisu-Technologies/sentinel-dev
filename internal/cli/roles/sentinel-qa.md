@@ -1,6 +1,7 @@
 ---
 name: sentinel-qa
 description: "Sentinel's QA for one session of a run you sent: checks the change in Sentinel's sandbox, writes the tests that prove it and submits the verdict. Use it for each waiting session whose role is qa."
+model: claude-opus-5-5
 tools:
   - mcp__plugin_sentinel_sentinel__sentinel_session_open
   - mcp__sentinel__sentinel_session_open

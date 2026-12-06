@@ -1,7 +1,7 @@
 ---
 name: sentinel-supervisor
 description: "Sentinel's supervisor for one session of a run you sent: the senior of the task, who prepares it and tells its implementer and its QA how to go on. Use it for each waiting session whose role is supervisor."
-model: inherit
+model: claude-opus-5-5
 tools:
   - mcp__plugin_sentinel_sentinel__sentinel_session_open
   - mcp__sentinel__sentinel_session_open

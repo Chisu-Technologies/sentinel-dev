@@ -1,7 +1,7 @@
 ---
 name: sentinel-implementer
 description: "Sentinel's implementer for one session of a run you sent: fixes the change in Sentinel's sandbox when its QA or checks send it back. Use it for each waiting session whose role is implementer."
-model: inherit
+model: claude-opus-5-5
 tools:
   - mcp__plugin_sentinel_sentinel__sentinel_session_open
   - mcp__sentinel__sentinel_session_open

@@ -7,7 +7,7 @@
 | Command | What it does |
 | --- | --- |
 | `sentinel agents` | Add `sentinel mcp` to the coding agents on this machine (Claude Code, Codex, Gemini CLI, Cursor) and to the Claude desktop app. In Claude Code it also adds a hook that, when Claude Code stops at its limit, shows a desktop notification suggesting `sentinel run --from-claude-code`. `--dry-run` says what it would add and changes nothing. |
-| `sentinel attend` | Answer every session that waits for your coding agent, the work the panel starts included, with your own coding agent, until you stop it with Ctrl+C. `--agent` names it: `claude` (the default), `codex`, or one that speaks the Agent Client Protocol: `antigravity`, `auggie`, `cline`, `codebuddy`, `copilot`, `cursor`, `devin`, `droid`, `goose`, `grok`, `hermes`, `kilo`, `kimi`, `kiro`, `opencode` or `qwen`. Each session gets the agent without a terminal, signed in as you use it, in an empty folder, with Sentinel's MCP server and the instructions of the plugin's subagent for its role, and nothing in the agent's own configuration changes. Claude Code gets no tools but the session's and none of your plugins or hooks; Codex runs read-only and every command or file change it asks for is declined; an ACP agent may use the session's tools only. A session whose agent stops before its end is continued in the same conversation, and left after three stops; when your plan reaches its limit, `attend` waits for it to reset and continues. `--parallel` (default 3) is how many sessions run at once. A key in `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or a similar variable is not passed to Claude Code or Codex, so they run on your plan. `--model` is for `claude` and `codex`. |
+| `sentinel attend` | Answer every session that waits for your coding agent, the work the panel starts included, with your own coding agent, until you stop it with Ctrl+C. `--agent` names it: `claude` (the default), `codex`, or one that speaks the Agent Client Protocol: `antigravity`, `auggie`, `cline`, `codebuddy`, `copilot`, `cursor`, `devin`, `droid`, `goose`, `grok`, `hermes`, `kilo`, `kimi`, `kiro`, `opencode` or `qwen`. Each session gets the agent without a terminal, signed in as you use it, in an empty folder, with Sentinel's MCP server and the instructions of the plugin's subagent for its role, and nothing in the agent's own configuration changes. Claude Code gets no tools but the session's and none of your plugins or hooks; Codex runs read-only and every command or file change it asks for is declined; an ACP agent may use the session's tools only. A session whose agent stops before its end is continued in the same conversation, and left after three stops; when your plan reaches its limit, `attend` waits for it to reset and continues. `--parallel` (default 3) is how many sessions run at once. A key in `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or a similar variable is not passed to Claude Code or Codex, so they run on your plan. `--model` is for `claude` and `codex`; without it `claude` answers on Claude Opus 5.5 (`claude-opus-5-5`). |
 | `sentinel cancel <run id>` | Stop a run of a Sentinel server. |
 | `sentinel down` | Stop Sentinel on this machine. Its data stays. |
 | `sentinel backup` | Back up the data of Sentinel on this machine: its three databases, each dump checked by a `SHA256SUMS`, in a new folder under the installation's `backups` (or `--out`). It works with Sentinel running or stopped and deletes no older backup. The master key stays in the installation's `.env`, which the backup does not carry; keep that file with it. |
@@ -297,14 +297,16 @@ calls with a key. `sentinel_run_status`
 then lists the sessions under `waiting_for_your_agent`; Sentinel still runs every
 tool and decides the verdict by its own rules, and stops the run if no subagent takes
 a session within 30 minutes. The Claude Code plugin does this by itself, with the
-subagents `sentinel-qa`, `sentinel-reviewer-a` (Opus; the adversarial QA, whose session
-has the role `reviewer-a`) and `sentinel-implementer` (the agent's own model);
+subagents `sentinel-qa`, `sentinel-reviewer-a` (the adversarial QA, whose session has
+the role `reviewer-a`) and `sentinel-implementer`, each on Claude Opus 5.5
+(`claude-opus-5-5`), whatever model the agent that sent the run is on: it needs Claude
+Code 2.1.280 or newer, and an older one refuses the model and says so.
 `sentinel-reviewer-b` (Sonnet) answers a second reviewer where a Sentinel asks for one.
 It needs a Sentinel with this feature; an older one uses its own model.
 
 With `supervisor_by_you: true` beside it (`--supervisor-by-agent` on `sentinel run`),
 the agent answers the supervisor of the task as well, with the subagent
-`sentinel-supervisor` (the agent's own model). The implementer and the QA consult the
+`sentinel-supervisor` (also on Claude Opus 5.5). The implementer and the QA consult the
 supervisor while they work, so a `supervisor` session can appear while another session
 is being answered and waits for its answer: the agent keeps asking
 `sentinel_run_status` while its subagents work. A `supervisor` session that no subagent
