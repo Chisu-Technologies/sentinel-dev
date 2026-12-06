@@ -7,6 +7,36 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.23] - 2026-12-06
+
+### Changed
+
+- The adversarial QA answers one question: would it merge the change as it is. A
+  "no" names everything that has to change before the merge, all of it in one answer;
+  a "yes" leaves the rest as notes for the person who merges. It approved changes
+  with findings it rated low, 16 of its 26 approvals in five days, and it rejected
+  others round after round with new reasons each time. There is no rating between
+  a reason not to merge and a note any more, and what the task asks for and the
+  change leaves undone is a reason.
+- A new Anthropic key starts on Claude Opus 5.5 (`claude-opus-5-5`). The panel
+  proposed whichever model came first in the account's list, and an organization with
+  a key and no saved choice ran on Claude Sonnet 5. A model somebody saved is not
+  changed, and an account that does not offer Claude Opus 5.5 keeps what it had.
+- The server that `sentinel up` runs moves to Sentinel 0f444e7, with the changes
+  above and the fixes below.
+
+### Fixed
+
+- A task both reviewers approved no longer stops before its pull request. The summary
+  of its tests read a piece of text as a duration, "in .sentinel.yaml" from a hint
+  Sentinel itself writes, and the task ended as an internal error with both approvals
+  and no pull request. Only a number is read as a duration now.
+- A QA opens the change in a browser whether it asks before or after writing its own
+  tests. 0.15.22 stopped refusing the preview as out of date, and the copy the
+  preview runs on still carried the QA's tests, which its check does not count: the
+  preview started only for a QA that had not written a test yet. The copy now leaves
+  them out too.
+
 ## [0.15.22] - 2026-12-06
 
 ### Fixed
