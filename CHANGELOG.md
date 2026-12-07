@@ -7,6 +7,34 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.25] - 2026-12-07
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel fb90f24, with the fix and the
+  change below.
+- When a round is sent back, the supervisor has the same fault corrected in all of
+  the change. A reviewer names the place where it saw a fault, and the supervisor
+  passed that place on: in one task the same omission from a list was rejected three
+  times, each from a different source, and in another the adversarial QA rejected the
+  next round for the same fault in a second method. The supervisor is now told that a
+  reviewer's next pass looks where this one did not, and to have the implementer look
+  for the same fault in everything the change adds or modifies. It is about the
+  change: nothing tells the supervisor to widen the task.
+
+### Fixed
+
+- The adversarial QA's pass that checks a correction is told what the supervisor
+  asked for. When the supervisor sends back a finding its reviewers approved the
+  change with, that pass was told the finding and nothing of what the supervisor had
+  told the implementer to do about it. In one task the supervisor had a comment
+  reworded and said not to edit the documentation; the next pass rejected the change
+  because the documentation was untouched, and a round went on it. That pass now
+  reads each finding with the supervisor's reason for sending it back and what the
+  supervisor told the implementer, and that a finding corrected as the supervisor
+  asked no longer holds. It stays free to reject for what is left: it gives it as a
+  reason of its own and says why what was asked is not enough.
+
 ## [0.15.24] - 2026-12-07
 
 ### Changed
