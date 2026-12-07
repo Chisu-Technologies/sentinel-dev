@@ -7,6 +7,25 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.26] - 2026-12-07
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 53a4ffe, with the fix below.
+
+### Fixed
+
+- A QA approval is no longer read as a rejection the QA did not make. A finding rated
+  medium that names an acceptance criterion says that criterion is not met, and an
+  approval that carries one is refused. Nothing the QA read said so. In one task the
+  QA approved with every criterion satisfied and a medium finding that named one of
+  them, a gap the task had left out of its scope: the approval was refused, the
+  adversarial QA did not run, and the supervisor stopped the task to ask its user.
+  The QA is now told what a medium finding that names a criterion does, and an
+  approval that says both is asked, in its own session, which it means: the criterion
+  is not met and the change is rejected, or it is met and the finding is a note. The
+  rule is the one it was: an approval that keeps both is still refused.
+
 ## [0.15.25] - 2026-12-07
 
 ### Changed
