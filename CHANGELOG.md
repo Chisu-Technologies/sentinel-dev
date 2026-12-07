@@ -7,6 +7,28 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.24] - 2026-12-07
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 23f1582, with the fixes below.
+
+### Fixed
+
+- What a reviewer rejects a change for reaches its team whole. The supervisor and the
+  implementer were told the first 512 characters of the QA's summary and none of its
+  findings, and the QA's next pass was told nothing: 10 of its 12 rejections in six
+  days were cut. In one task a finding nobody received was approved a round later and
+  sent back the round after. Of the adversarial QA's reasons, five and 1,200
+  characters went back, which cut all 14 of its rejections. A rejection now goes back
+  as its summary and every finding with the reviewer's own rating, and the QA's next
+  pass is told what its last pass rejected. What does not fit is counted and said.
+- The notes an adversarial QA leaves beside a rejection are not dropped. Nobody was
+  told them and the pull request did not show them: in one task, three notes on a
+  database migration. They now go back with the rejection, named as notes, and the
+  next pass says of each whether it still holds. One that does is a finding of that
+  pass, which the supervisor decides and the pull request lists.
+
 ## [0.15.23] - 2026-12-06
 
 ### Changed
