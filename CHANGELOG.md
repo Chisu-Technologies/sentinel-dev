@@ -7,6 +7,32 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.27] - 2026-12-08
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel dac681d, with the fixes below.
+
+### Fixed
+
+- A finished task gives the count of its tests whatever runner the project uses. Only
+  the summary pytest writes was read. A project tested with `node --test`, mocha or
+  Python's unittest ended every task with no count, and with jest or vitest the count
+  was of test files, not of tests. The summaries of those runners are now read, and a
+  command that runs several suites has them added up.
+- A failing test is the project's whatever runner ran it. A suite on vitest, mocha or
+  the default reporter of Node 24 was not seen as one that had run, so the words of
+  its tests were read as the environment's: a failing test named "a session without a
+  token is unauthorized" was reported as an authentication failure of the model
+  provider, and a mocha suite in which one test did not find a module stopped its task
+  as a broken test environment.
+- A task that reaches its time limit while its QA is checking the change pauses with
+  its work saved and goes on by itself, as it does when the limit falls on its
+  implementer or on its adversarial QA. It ended as a fatal error, in its third round
+  in the task that showed it, and waited for a person to continue it. A question to
+  the supervisor that the limit cuts short is no longer taken for a supervisor that
+  does not answer, which also kept a task from going on.
+
 ## [0.15.26] - 2026-12-07
 
 ### Changed
