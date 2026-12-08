@@ -261,7 +261,7 @@ func verify(ctx context.Context, env Env, client *server.Client, pr pullRequest,
 		}
 	}
 	if result.Verdict != "APPROVED" && story.BlockedDetail != nil {
-		result.Reason = client.Clean(*story.BlockedDetail, server.MaxDetail)
+		result.Reason = client.Clean(*story.BlockedDetail, detailLimit(story))
 	}
 
 	code := ExitFailed

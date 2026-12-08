@@ -7,6 +7,17 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.28] - 2026-12-08
+
+### Fixed
+
+- A question a task paused with is shown whole. A supervisor stopped a task before
+  any work and asked its user a question of 1,246 characters, with the three answers
+  it offered. `sentinel_run_status` gave the user's agent the first 300 and "...",
+  which ended before any of the answers, and `sentinel run` and `sentinel resume` cut
+  it at the same place. The question is now shown up to the 2,000 characters the
+  server keeps of one. Any other detail of a stopped task stays a short message.
+
 ## [0.15.27] - 2026-12-08
 
 ### Changed
