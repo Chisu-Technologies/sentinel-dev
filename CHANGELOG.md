@@ -7,6 +7,26 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.29] - 2026-12-08
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 44c0dae, with the fixes below.
+
+### Fixed
+
+- A session your agent had taken when it stopped is offered to the agent that comes
+  next. When Claude Code was closed or restarted in the middle of a task, the session
+  its subagent was answering stayed taken: a new process that asked what waited was
+  told nothing, and the task waited until that session expired, 30 minutes after its
+  last call. A session that has been quiet for 5 minutes with no call pending is now
+  in the list of what waits.
+- The agents of a task are told the commit they work on. Their sandbox has no Git, and
+  the only id in their instructions was the digest of the project context, which a
+  report that had to name the revision it reviewed took for a commit. The supervisor,
+  the implementer and the QA now read the commit of the checkout in their
+  instructions.
+
 ## [0.15.28] - 2026-12-08
 
 ### Fixed
