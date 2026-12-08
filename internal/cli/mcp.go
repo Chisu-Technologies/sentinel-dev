@@ -457,11 +457,11 @@ func mcpRunStatus(ctx context.Context, env Env, id string, wait bool) mcp.Result
 	if err != nil {
 		return mcp.Result{Text: err.Error(), IsError: true}
 	}
-	clean := func(s *string) *string {
+	clean := func(s *string, limit int) *string {
 		if s == nil {
 			return nil
 		}
-		c := client.Clean(*s, server.MaxDetail)
+		c := client.Clean(*s, limit)
 		return &c
 	}
 	count := func(f *float64) *int {
@@ -486,10 +486,10 @@ func mcpRunStatus(ctx context.Context, env Env, id string, wait bool) mcp.Result
 			Title:         client.Clean(s.Title, server.MaxDetail),
 			State:         client.Clean(s.State, 64),
 			Verdict:       client.Clean(s.Verdict(), 64),
-			PullRequest:   clean(s.PRURL),
+			PullRequest:   clean(s.PRURL, server.MaxDetail),
 			CostUSD:       s.CostUSD,
-			BlockedReason: clean(s.BlockedReason),
-			BlockedDetail: clean(s.BlockedDetail),
+			BlockedReason: clean(s.BlockedReason, server.MaxDetail),
+			BlockedDetail: clean(s.BlockedDetail, detailLimit(s)),
 		}
 		if s.Evidence != nil {
 			item.TestsPassed, item.TestsTotal = count(s.Evidence.TestsPassed), count(s.Evidence.TestsTotal)

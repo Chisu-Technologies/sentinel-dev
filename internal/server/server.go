@@ -32,6 +32,10 @@ const (
 	maxBody = 1 << 20
 	// MaxDetail is the longest server message shown to the user.
 	MaxDetail = 300
+	// MaxQuestion is the longest question of a paused run shown to the user:
+	// what the server keeps of one. A question is answered, not skimmed, and
+	// cut at MaxDetail it ended before the answers it offered.
+	MaxQuestion = 2000
 )
 
 // Terminal run statuses. Any other status means the run is still going.

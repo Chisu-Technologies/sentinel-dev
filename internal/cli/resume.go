@@ -85,7 +85,7 @@ func runResume(ctx context.Context, args []string, env Env) int {
 		if stories, err := client.Stories(ctx, id); err == nil && len(stories) > 0 {
 			if question := askedOfTheUser(stories[0]); question != "" {
 				fmt.Fprintf(env.Stderr, "sentinel resume: run %s is paused with a question:\n\n  %s\n\nAnswer it with: sentinel resume %s --reply \"<your answer>\"\n",
-					id, client.Clean(question, server.MaxDetail), id)
+					id, client.Clean(question, server.MaxQuestion), id)
 				return ExitUsage
 			}
 		}
@@ -119,6 +119,15 @@ func askedOfTheUser(story server.Story) string {
 		return ""
 	}
 	return *story.BlockedDetail
+}
+
+// detailLimit is how much of a story's detail is shown: all the server keeps
+// of a question asked of the user, and a short message of anything else.
+func detailLimit(story server.Story) int {
+	if askedOfTheUser(story) != "" {
+		return server.MaxQuestion
+	}
+	return server.MaxDetail
 }
 
 // taskTitle is the title of the one task of a run, or its id when the server

@@ -226,7 +226,7 @@ func followRun(ctx context.Context, env Env, client *server.Client, run server.R
 		}
 	}
 	if result.Verdict != "APPROVED" && story.BlockedDetail != nil {
-		result.Reason = client.Clean(*story.BlockedDetail, server.MaxDetail)
+		result.Reason = client.Clean(*story.BlockedDetail, detailLimit(story))
 	}
 
 	// Success is a pull request that passed QA: that is what the task asked for.
