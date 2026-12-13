@@ -7,6 +7,39 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.30] - 2026-12-12
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 9090e36, with the fixes below.
+
+### Fixed
+
+- The end of a stretch of work costs a task little more than its handover. A task works
+  in stretches of 110 minutes and goes on from its saved work, and each end of a
+  stretch was costing about half an hour. On the task that showed it the two ends cost
+  30 min 41 s and 28 min 38 s; on a task of the same project on this server, 58 s and
+  8 min 30 s. Three things change:
+  - Tests that the end of a stretch cuts are not a round sent back. A run that got the
+    14 seconds its stretch had left was read as tests that fail on the change, and the
+    next implementer was told to find a hang that was not there. The task now pauses,
+    and its next stretch runs them whole.
+  - A step is not started when its stretch has less time left than that step has taken
+    at its shortest in it. A verification that had taken 23 minutes was started with
+    18 left, and its QA was cut inside its first command.
+  - A stretch does not run the tests on the base again when its checkout stands on the
+    commit the task saved. Each stretch measured a base the task had measured before.
+- The agent whose session the end of a stretch closes is told so, and that the work is
+  saved. Its call was answered that the session was done, and nothing else.
+
+### Security
+
+- The server's images carry the fixes published since 8 December: glibc
+  (CVE-2026-136270) in `sentinel-brain` and in the browser image, util-linux
+  (CVE-2026-53613) in `sentinel-brain`, dbus (CVE-2026-143951) in the browser image,
+  and the compression module of the Compose plugin in `sentinel-worker`
+  (CVE-2026-116591).
+
 ## [0.15.29] - 2026-12-08
 
 ### Changed
