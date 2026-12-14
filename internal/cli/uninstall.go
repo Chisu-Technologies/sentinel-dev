@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // runUninstall takes Sentinel off this machine. There was no way to: on
@@ -34,7 +35,7 @@ func runUninstall(ctx context.Context, args []string, env Env) int {
 	}
 	// What goes cannot come back, so the flag is the confirmation.
 	if !*yes {
-		fmt.Fprintf(env.Stderr, "sentinel uninstall removes Sentinel from this machine: its containers, its data (runs, repositories, settings) and its secrets, in Docker and in %s, and the sign-in of this command. It cannot be undone.\n", *dir)
+		fmt.Fprintf(env.Stderr, "sentinel uninstall removes Sentinel from this machine: its containers, its data (runs, repositories, settings) and its secrets, in Docker and in %s, the sign-in of this command, and what sentinel agents added to your coding agents. It cannot be undone.\n", *dir)
 		fmt.Fprintln(env.Stderr, "To keep a copy of the data first: sentinel backup. To go ahead: sentinel uninstall --yes")
 		return ExitUsage
 	}
@@ -55,6 +56,21 @@ func runUninstall(ctx context.Context, args []string, env Env) int {
 	if signIns > 0 {
 		fmt.Fprintln(env.Stdout, "The sign-in of this command is removed too. Its key goes on working on a server until you revoke it there, in Settings > API keys.")
 	}
+	// An agent left with Sentinel would go on starting a command that reaches
+	// nothing. One that could not be changed is said, and does not undo the rest.
+	var disconnected, kept []string
+	for _, r := range removeAgents(ctx, env, false) {
+		switch r.Status {
+		case "removed":
+			disconnected = append(disconnected, r.Agent)
+		case "failed":
+			kept = append(kept, fmt.Sprintf("%s (%s)", r.Agent, r.Detail))
+		}
+	}
+	if len(disconnected) > 0 {
+		fmt.Fprintf(env.Stdout, "Sentinel is taken out of %s too.\n", strings.Join(disconnected, ", "))
+	}
+
 	exe := env.Executable
 	if exe == "" {
 		exe = "sentinel"
@@ -62,8 +78,18 @@ func runUninstall(ctx context.Context, args []string, env Env) int {
 	fmt.Fprintln(env.Stdout, "\nWhat stays, for you to remove if you want:")
 	fmt.Fprintln(env.Stdout, "  - Sentinel's images in Docker. Docker Desktop's Images page, or docker image rm, removes them.")
 	fmt.Fprintf(env.Stdout, "  - This command: %s. Delete it, and its folder from your PATH if the installer added it.\n", exe)
-	fmt.Fprintln(env.Stdout, "  - The Claude Code plugin: claude plugin uninstall sentinel@chisu-sentinel")
-	fmt.Fprintln(env.Stdout, "  - What sentinel agents added to your coding agents, with the copy of each file it kept next to it (*.before-sentinel).")
+	// On Windows an update cannot remove the binary that runs it: it moves it
+	// aside, and it is still there when nothing updates again.
+	if filepath.IsAbs(exe) {
+		leftovers, _ := filepath.Glob(filepath.Join(filepath.Dir(exe), ".sentinel.old*"))
+		for _, leftover := range leftovers {
+			fmt.Fprintf(env.Stdout, "  - The copy an update left next to it: %s\n", leftover)
+		}
+	}
+	fmt.Fprintf(env.Stdout, "  - The Claude Code plugin: claude plugin uninstall %s, then claude plugin marketplace remove %s\n", claudeCodePlugin, claudeCodeMarketplace)
+	for _, agent := range kept {
+		fmt.Fprintf(env.Stdout, "  - Sentinel in %s: sentinel agents --remove tries it again.\n", agent)
+	}
 	return ExitOK
 }
 

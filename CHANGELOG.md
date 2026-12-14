@@ -7,6 +7,31 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+### Added
+
+- `sentinel agents --remove` takes Sentinel out of the coding agents again: the server
+  `sentinel agents` added to Claude Code, Codex, Gemini CLI, Cursor and the Claude app,
+  the limit warning of Claude Code, and the copy it kept of each file it had changed.
+  There was no way to undo it: on a reinstall each file was edited by hand, and one
+  was missed. `--dry-run` says what it would remove.
+- `sentinel doctor` looks at Docker, and at Sentinel where `sentinel up` installed it.
+  The install guide ends with this command, and it said "All checks passed" after
+  looking at git, the GitHub CLI and ssh. Now a container that is not running well
+  fails the check and is named; a machine with no Docker, or a Sentinel that is
+  stopped, gets a warning.
+
+### Changed
+
+- `sentinel update` also updates the Claude Code plugin, where Claude Code has it. The
+  plugin is what tells Claude Code how to work with Sentinel, and only the person
+  updated it: a machine with the latest command had the plugin of eight days before.
+  It runs Claude Code's own two commands, says so when the plugin changed, and prints
+  them when it could not.
+- `sentinel uninstall --yes` takes Sentinel out of the coding agents too, so none goes
+  on starting a command that reaches nothing. Of what stays it now names the command
+  that removes the plugin's marketplace, and the copy of the command an update left
+  next to it on Windows.
+
 ## [0.15.30] - 2026-12-12
 
 ### Changed

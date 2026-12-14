@@ -86,6 +86,8 @@ does not start, that run uses runc and says why; the `.env` stays as you wrote i
 - the probe travels on standard input and only reads; the one command it runs with
   `sudo` is `sudo -n true`, to learn whether sudo works without a password;
 - `sentinel doctor` reads the exit status of `gh auth status` and discards its output.
+  From Docker it reads the server version and, where `sentinel up` installed Sentinel,
+  the name and state of Sentinel's own containers.
 
 `sentinel run` runs git in your repository, and only without `--dry-run` sends the
 result to the server in `SENTINEL_URL`:

@@ -143,7 +143,8 @@ nombre del repositorio, el commit que GitHub ya tiene y un parche de tu árbol d
 trabajo (`run`); leen el estado de tus runs, y `watch` también sus últimas líneas de
 log. Solo `sentinel run` lee tu árbol de trabajo y lo envía, como el parche que lista
 `sentinel run --dry-run`. `sentinel update` contacta solo con GitHub, para la última
-versión del comando.
+versión del comando; donde Claude Code tiene el plugin de Sentinel, hace que Claude
+Code lo actualice desde este repositorio.
 
 ## Requisitos
 

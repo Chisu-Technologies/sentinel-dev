@@ -139,7 +139,8 @@ key, and the repository name and pull request number (`verify`), a run id (`canc
 the commit GitHub already has and a patch of your working tree (`run`); they read back
 the state of your runs, and `watch` their recent log lines. Only `sentinel run` reads
 your working tree and sends it, as the patch that `sentinel run --dry-run` lists.
-`sentinel update` contacts only GitHub, for the latest release of the command.
+`sentinel update` contacts only GitHub, for the latest release of the command; where
+Claude Code has the Sentinel plugin, it has Claude Code update it from this repository.
 `sentinel attend` asks your server, with your API key, which sessions wait for your
 agent, and starts your own coding agent on each (Claude Code, Codex or another you name);
 what the agent sends is what it sends whenever you use it.

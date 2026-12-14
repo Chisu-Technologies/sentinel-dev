@@ -21,7 +21,8 @@ that run, the limit you give and, with `--reply`, what you write there.
 `sentinel stop` sends only your API key. Only
 `sentinel run` reads or sends your working tree. `sentinel update` asks GitHub for the
 latest release of the command and downloads it; it sends nothing about this machine or
-its repositories. `sentinel up` downloads the images of Sentinel from the GitHub
+its repositories. Where Claude Code has the Sentinel plugin, it then has Claude Code
+update it, and Claude Code reads this repository on GitHub for that. `sentinel up` downloads the images of Sentinel from the GitHub
 Container Registry (`ghcr.io`) and runs them on this machine; the secrets it creates
 stay in its folder on this machine. `sentinel down` connects to nothing.
 `sentinel doctor <destination>` connects to the server you name, with your own `ssh`,
