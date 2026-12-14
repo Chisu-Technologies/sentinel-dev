@@ -7,6 +7,8 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.31] - 2026-12-14
+
 ### Added
 
 - `sentinel agents --remove` takes Sentinel out of the coding agents again: the server
@@ -22,6 +24,7 @@ Notable changes are listed here, following
 
 ### Changed
 
+- The server that `sentinel up` runs moves to Sentinel 5ea03eb, with the fix below.
 - `sentinel update` also updates the Claude Code plugin, where Claude Code has it. The
   plugin is what tells Claude Code how to work with Sentinel, and only the person
   updated it: a machine with the latest command had the plugin of eight days before.
@@ -31,6 +34,15 @@ Notable changes are listed here, following
   on starting a command that reaches nothing. Of what stays it now names the command
   that removes the plugin's marketplace, and the copy of the command an update left
   next to it on Windows.
+
+### Fixed
+
+- The setup guide of a new installation does not cover the page where its step is
+  done. It opens by itself over the bottom right of the panel, and in Settings >
+  Repositories, where the install guide sends the person, it sat over the Add button:
+  the first click on Add landed on the guide and added nothing. On the pages where a
+  step is done the guide now waits in the menu until it is opened; everywhere else it
+  still opens by itself.
 
 ## [0.15.30] - 2026-12-12
 
