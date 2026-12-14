@@ -29,6 +29,10 @@ const mcpServerName = "sentinel"
 // the marketplace of this repository.
 const claudeCodePlugin = "sentinel@chisu-sentinel"
 
+// claudeCodeMarketplace is the name Claude Code knows this repository's
+// marketplace by, the part of claudeCodePlugin after the @.
+const claudeCodeMarketplace = "chisu-sentinel"
+
 // claudeCodeHasSentinel reports whether Claude Code already starts Sentinel's
 // MCP server: added with `claude mcp add`, or brought by the Sentinel plugin.
 // The plugin's server is not one `claude mcp get` finds, so a Claude Code that
@@ -41,24 +45,38 @@ func claudeCodeHasSentinel(ctx context.Context, env Env) (bool, error) {
 	if res.ExitCode == 0 {
 		return true, nil
 	}
-	// A Claude Code too old to list its plugins as JSON has none to find.
+	return claudeCodeHasPlugin(ctx, env), nil
+}
+
+// claudeCodeHasPlugin reports whether Claude Code has the Sentinel plugin,
+// enabled.
+func claudeCodeHasPlugin(ctx context.Context, env Env) bool {
+	_, ok := claudeCodePluginVersion(ctx, env)
+	return ok
+}
+
+// claudeCodePluginVersion is the version of the Sentinel plugin Claude Code
+// has, and whether it has it enabled. A Claude Code too old to list its
+// plugins as JSON has none to find.
+func claudeCodePluginVersion(ctx context.Context, env Env) (string, bool) {
 	listed, err := env.Runner.Run(ctx, execx.Command{Name: "claude", Args: []string{"plugin", "list", "--json"}})
 	if err != nil || listed.ExitCode != 0 {
-		return false, nil
+		return "", false
 	}
 	var plugins []struct {
 		ID      string `json:"id"`
+		Version string `json:"version"`
 		Enabled bool   `json:"enabled"`
 	}
 	if json.Unmarshal([]byte(listed.Stdout), &plugins) != nil {
-		return false, nil
+		return "", false
 	}
 	for _, plugin := range plugins {
 		if plugin.ID == claudeCodePlugin && plugin.Enabled {
-			return true, nil
+			return plugin.Version, true
 		}
 	}
-	return false, nil
+	return "", false
 }
 
 // claudeCodeLimitLabel names the hook `agents` adds to Claude Code.
@@ -69,16 +87,21 @@ const claudeCodeLimitLabel = "Claude Code limit warning"
 // that command does the writing, so its configuration keeps the format the
 // agent expects; Cursor and the Claude app have none, so their JSON file is
 // edited after a backup. An agent that already has Sentinel is left as it is.
+// With --remove it takes Sentinel out of them again.
 func runAgents(ctx context.Context, args []string, env Env) int {
 	fs := flag.NewFlagSet("agents", flag.ContinueOnError)
-	dry := fs.Bool("dry-run", false, "say what would be added, and change nothing")
+	dry := fs.Bool("dry-run", false, "say what would change, and change nothing")
+	remove := fs.Bool("remove", false, "take Sentinel out of the coding agents instead of adding it")
 	asJSON := fs.Bool("json", false, "print the result as JSON")
-	if code := parse(fs, args, env, "agents [--dry-run] [--json]"); code >= 0 {
+	if code := parse(fs, args, env, "agents [--remove] [--dry-run] [--json]"); code >= 0 {
 		return code
 	}
 	if fs.NArg() != 0 {
 		fmt.Fprintln(env.Stderr, "sentinel agents takes no arguments")
 		return ExitUsage
+	}
+	if *remove {
+		return runAgentsRemove(ctx, env, *dry, *asJSON)
 	}
 	exe := env.Executable
 	if exe == "" {
@@ -128,6 +151,28 @@ func runAgents(ctx context.Context, args []string, env Env) int {
 		return code
 	}
 	printReady(env, results)
+	return code
+}
+
+// runAgentsRemove is `agents --remove`: what `agents` added, taken out.
+func runAgentsRemove(ctx context.Context, env Env, dry, asJSON bool) int {
+	results := removeAgents(ctx, env, dry)
+	code := ExitOK
+	for _, r := range results {
+		if r.Status == "failed" {
+			code = ExitFailed
+		}
+	}
+	if asJSON {
+		if c := writeJSON(env, results); c != ExitOK {
+			return c
+		}
+		return code
+	}
+	printRemoved(env, results)
+	if dry {
+		fmt.Fprintln(env.Stdout, "\nNothing was changed: this was a dry run.")
+	}
 	return code
 }
 

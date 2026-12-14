@@ -12,6 +12,8 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -91,7 +93,7 @@ Usage:
 
 Commands:
   cancel <run id>           Stop a run of a Sentinel server
-  agents [--dry-run]        Add Sentinel to the coding agents on this machine
+  agents [--remove]         Add Sentinel to the coding agents on this machine, or take it out
   attend [--agent <name>]   Answer every session that waits for your agent, with Claude Code, Codex and others
   backup [--out <folder>]   Back up the data of Sentinel on this machine
   doctor [destination]      Check this machine, or a server before installing on it
@@ -246,6 +248,9 @@ func runDoctor(ctx context.Context, args []string, env Env) int {
 		report = doctor.Host(ctx, env.Runner, dest)
 	} else {
 		report = doctor.Local(ctx, env.Runner)
+		if installedHere(env) {
+			report.Checks = append(report.Checks, doctor.Installation(ctx, env.Runner))
+		}
 	}
 
 	if *asJSON {
@@ -259,6 +264,21 @@ func runDoctor(ctx context.Context, args []string, env Env) int {
 		return ExitFailed
 	}
 	return ExitOK
+}
+
+// installedHere reports whether `sentinel up` installed Sentinel on this
+// machine: its folder holds the compose file. Without a home folder nothing
+// is looked for, so a test never sees the machine it runs on.
+func installedHere(env Env) bool {
+	dir := env.getenv("SENTINEL_HOME")
+	if dir == "" {
+		if env.HomeDir == "" {
+			return false
+		}
+		dir = filepath.Join(env.HomeDir, ".sentinel", "local")
+	}
+	_, err := os.Stat(filepath.Join(dir, "compose.yaml"))
+	return err == nil
 }
 
 func count(n int, noun string) string {

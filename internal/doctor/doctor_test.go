@@ -220,3 +220,54 @@ func TestWriteText(t *testing.T) {
 		t.Errorf("summary = %q, want the warning counted", out.String())
 	}
 }
+
+func checkOf(t *testing.T, checks []Check, id string) Check {
+	t.Helper()
+	for _, c := range checks {
+		if c.ID == id {
+			return c
+		}
+	}
+	t.Fatalf("no check with id %q in %+v", id, checks)
+	return Check{}
+}
+
+// `sentinel up` runs Sentinel in Docker, the install guide ends with
+// `sentinel doctor`, and on 2026-12-14 doctor did not look at Docker.
+func TestLocalReportsTheDockerThatAnswers(t *testing.T) {
+	fake := signedIn()
+	fake.Results["docker info --format {{.ServerVersion}}"] = execx.Result{Stdout: "29.7.2\n"}
+
+	report := Local(context.Background(), fake)
+
+	if got := checkOf(t, report.Checks, "docker"); got.Status != OK || got.Detail != "Docker 29.7.2 is running" {
+		t.Errorf("docker = %+v", got)
+	}
+	if report.Failed() {
+		t.Errorf("report = %+v, want no failure", report.Checks)
+	}
+}
+
+// A machine that only reaches a Sentinel on a server needs no Docker: doctor
+// says what is missing and how to get it, and does not fail.
+func TestLocalWarnsAboutADockerThatIsMissingOrDoesNotAnswer(t *testing.T) {
+	missing := signedIn()
+	missing.Missing = map[string]bool{"docker": true}
+	report := Local(context.Background(), missing)
+	if got := checkOf(t, report.Checks, "docker"); got.Status != Warn || got.Detail != "not installed" || !strings.Contains(got.Fix, "docker.com") {
+		t.Errorf("no Docker = %+v", got)
+	}
+	if report.Failed() {
+		t.Errorf("no Docker failed the report: %+v", report.Checks)
+	}
+
+	stopped := signedIn()
+	stopped.Results["docker info --format {{.ServerVersion}}"] = execx.Result{ExitCode: 1, Stderr: "Cannot connect to the Docker daemon"}
+	report = Local(context.Background(), stopped)
+	if got := checkOf(t, report.Checks, "docker"); got.Status != Warn || !strings.Contains(got.Detail, "does not answer") || !strings.Contains(got.Fix, "Start Docker") {
+		t.Errorf("a Docker that does not answer = %+v", got)
+	}
+	if report.Failed() {
+		t.Errorf("a stopped Docker failed the report: %+v", report.Checks)
+	}
+}
