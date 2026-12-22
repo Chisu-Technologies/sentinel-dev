@@ -53,6 +53,11 @@ jobs:
         run: go test -race ./...
       - name: Build
         run: go build ./cmd/sentinel
+      # Once is enough: the database and the code it reaches are the same on the
+      # three systems.
+      - name: Known vulnerabilities
+        if: runner.os == 'Linux'
+        run: bash scripts/vulncheck.sh
 
   installer:
     name: installer (${{ matrix.os }})

@@ -48,6 +48,9 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test ./...
+      # An advisory can come out between the merge and the tag.
+      - name: Known vulnerabilities
+        run: bash scripts/vulncheck.sh
       - name: Build the archives
         run: bash scripts/build-release.sh "$GITHUB_REF_NAME" dist
       - name: Install from the archives that were just built
