@@ -7,6 +7,45 @@ Notable changes are listed here, following
 
 ## [Unreleased]
 
+## [0.15.32] - 2026-12-22
+
+### Changed
+
+- The server that `sentinel up` runs moves to Sentinel 6597aff, with the changes below.
+- Tests run on a runtime that their project still supports. The sandbox ran one image
+  per language, most of them pinned in July and not refreshed since: among them Node
+  20, out of support since April, .NET 8, out of support since November, Rust 1.79
+  and Swift 5.10. Node now has one image for each supported line (26, 24 and 22). A
+  project that declares one of them is tested on it, and a project that declares a
+  line out of support, or none, is tested on 26. Go, Rust, Swift, Elixir and Dart
+  move to their newest stable release. Python, PHP, Ruby and Java keep their line, at
+  its latest patch. .NET moves to 10, and tests of older target frameworks run on it.
+- The pull request names the runtime the tests ran on, in a new `Environment`
+  section. When that is not the runtime the project declares, it says why and what
+  to change.
+
+### Fixed
+
+- pnpm and yarn work on Node 26, whose image has neither corepack nor yarn: where
+  corepack is missing, the sandbox and the live view install it first.
+- The sandbox no longer removes the Python image it runs its own helpers on, when it
+  is set to keep only the image of the selected toolchain. It had to download that
+  image again to rebuild a workspace, and stopped when the registry refused the
+  download.
+
+### Security
+
+- The command is built with Go 1.26.12. 0.15.31 was built with Go 1.26.11, the
+  version the build machine had: three net/http vulnerabilities of that version
+  reach the command (GO-2026-7049, GO-2026-7051, GO-2026-7052). `go.mod` now names
+  the toolchain, and CI and every release fail when a known vulnerability reaches the
+  command (`scripts/vulncheck.sh`).
+- The server's images carry the fixes published since 14 December: the Go standard
+  library (Go 1.26.12: CVE-2026-97044, -97047, -97048, -97049 and -97053) in the
+  Docker command and the Compose plugin of `sentinel-worker`, `golang.org/x/net`
+  (v0.64.0) in that Compose plugin, and shadow (CVE-2026-150246) in `sentinel-brain`
+  and in the browser image.
+
 ## [0.15.31] - 2026-12-14
 
 ### Added
